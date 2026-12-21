@@ -1,9 +1,35 @@
+# MAGI — Mantém artefatos locais fora do controle de versão.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
+
+# Configuração local de editores e sistema. ~A.C
 .idea/
 .DS_Store
+
+# Ambientes, caches e relatórios Python. ~A.C
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.venv/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+
+# Compilação e distribuição geradas. ~A.C
 build/
-native/build/
+dist/
+cmake-build-*/
+*.egg-info/
+
+# Dados adquiridos e saídas das aplicações; fixtures permanecem versionadas. ~A.C
 dados_cache/
+/figures/
+/magi_export_latest.nc
+/MAGI_ensemble.nc
+/experiments/MAGI_App.ipynb
+
+# Credenciais locais. ~A.C
+.env
+.env.*
+!.env.example

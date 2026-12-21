@@ -1,0 +1,100 @@
+# MAGI — Promove código validado da branch experimental para main via PR.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
+name: Promote Experimental to Main
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Versão opcional para constar na descrição do PR (ex: 0.3.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/experimental'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libeigen3-dev
+          python -m pip install '.[legacy,test]' build
+
+      - name: Validate experimental branch before promotion
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python -m pytest
+          cmake -S Magi_source/native -B build/native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native --parallel 2
+          ctest --test-dir build/native --output-on-failure
+          python -m build
+          python tools/check_wheel.py
+          rm -rf build dist
+
+      - name: Fetch target branch main
+        run: git fetch origin main
+
+      - name: Build filtered promotion branch (promote/to-main)
+        id: promote
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 tools/promote_to_main.py \
+            --source HEAD \
+            --target origin/main \
+            --mode pr \
+            --branch promote/to-main \
+            --push
+
+      - name: Verify filtered tree builds and passes tests cleanly
+        env:
+          MPLBACKEND: Agg
+        run: |
+          if ! git rev-parse --verify promote/to-main >/dev/null 2>&1; then
+            echo "Nada para promover."
+            exit 0
+          fi
+          git worktree add /tmp/magi-main-check promote/to-main
+          cd /tmp/magi-main-check
+          python -m pip install --no-deps .
+          python -m pytest
+          cmake -S Magi_source/native -B build/native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native --parallel 2
+          ctest --test-dir build/native --output-on-failure
+          python -m build
+          python tools/check_wheel.py
+
+      - name: Create or update Pull Request to main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REL_VER: ${{ inputs.release_version }}
+        run: |
+          if ! git rev-parse --verify promote/to-main >/dev/null 2>&1 || git diff --quiet origin/main..promote/to-main; then
+            echo "Nenhuma diferença para promover para main."
+            exit 0
+          fi
+          TITLE="chore(release): promote validated experimental changes"
+          if [ -n "$REL_VER" ]; then
+            TITLE="chore(release): promote validated v${REL_VER} from experimental"
+          fi
+          EXISTING=$(gh pr list --base main --head promote/to-main --state open --json number --jq '.[0].number // ""')
+          BODY="Promoção automática da branch \`experimental\` (\`${{ github.sha }}\`) filtrando caminhos de \`.deployignore\`. Todos os testes Python, nativos C++17 e verificação do wheel passaram antes e depois da filtragem."
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "$TITLE" --body "$BODY"
+          else
+            gh pr create --base main --head promote/to-main --title "$TITLE" --body "$BODY"
+          fi

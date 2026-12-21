@@ -1,98 +1,75 @@
-<!-- MAGI — Documenta ARCHITECTURE. Arthur Cau, Lead do PRSIM, 2026. ~A.C -->
-
+<!-- MAGI — Descreve a separação entre API e motor. Arthur Cau, Lead do PRSIM, 2026. ~A.C -->
 # Arquitetura do MAGI
 
-Mapa revisado a partir dos arquivos do repositório em 21/12/2026.
-Este documento orienta a navegação; os contratos nativos detalhados estão em
-[API](../native/docs/API.md), [numérica](../native/docs/NUMERICS.md) e
-[arquitetura nativa](../native/docs/ARCHITECTURE.md).
+## API pública: `magi/`
 
-## Implementações e pontos de entrada
+Aplicações importam `magi`. Esse pacote contém apenas interfaces de encaminhamento;
+algoritmos, aquisição e cálculos ficam no motor. Os caminhos públicos das extensões
+foram preservados, inclusive `magi.casper.ensemble` e `magi.casper.export`.
+O carregamento de classes pela raiz é sob demanda: usar o binding nativo não exige
+instalar as dependências científicas do protótipo.
 
-O repositório contém dois caminhos de execução independentes. O protótipo é
-orquestrado por `MAGI_App.py` e pelo notebook `MAGI_App.ipynb`. O caminho nativo
-entra por `native/python/magi_cli.py`, usa módulos Python para integração e
-chama a biblioteca compartilhada `magi` por `native/python/magi.py` (ctypes).
-O CMake compila CASPER e MELCHIOR na mesma biblioteca: os subsistemas não são
-serviços separados.
-
-```mermaid
-flowchart TD
-  CLI[CLI nativa] --> B[BALTHASAR Python: aquisição]
-  CLI --> M[MELCHIOR Python: estatística e verificação]
-  CLI --> C[CASPER Python: ensembles]
-  CLI --> IO[Serialização CSV e JSON]
-  CLI --> Binding[Binding ctypes]
-  M --> Binding
-  C --> Binding
-  Binding --> Lib[Biblioteca C++: CASPER e covariância MELCHIOR]
+```python
+from magi import Magi                 # binding ctypes do núcleo nativo
+from magi import CasperProcessor      # processador Python legado
+from magi.balthasar import Balthasar
+from magi.casper.ensemble import EnsembleGenerator
 ```
 
-A orquestração recebe candidatos normalizados de BALTHASAR, reconstrói perfis
-com CASPER e aplica a política de seleção/fallback. MELCHIOR alinha o histórico
-e calcula covariância; CASPER combina perfil nominal e covariância para gerar
-membros. A serialização preserva resultados e metadados. Veja a sequência e os
-exemplos completos no [pipeline](../native/docs/PIPELINE.md).
+## Motor: `Magi_source/`
 
-## Onde alterar
+| Diretório | Responsabilidade |
+|---|---|
+| `legacy/` | Aquisição, climatologia, física, estado, pontuação, exportação e painéis do protótipo |
+| `extensions/` | Implementações Python de ensembles, exportação RocketPy e visualização |
+| `native/src/` | Núcleo C++17: CASPER, covariância MELCHIOR e suporte interno |
+| `native/include/` | Contratos públicos C/C++ |
+| `native/python/` | Binding ctypes, aquisição BALTHASAR, estatística MELCHIOR, ensembles CASPER e CLI |
+| `tests/native/` | Testes de física, ABI, binding e pipeline |
+| `native/docs/` | Contratos, numérica, conformidade e requisitos nativos |
 
-| Responsabilidade | Protótipo Python | Implementação nativa |
-|---|---|---|
-| Aquisição e normalização | `balthasar.py` | `native/python/balthasar/acquisition.py` |
-| Histórico e estatística | `melchior.py` | `native/python/melchior/statistics.py`, `native/src/melchior/covariance.cpp` |
-| Reconstrução e física | `casper.py` | `native/src/casper/vertical.cpp` |
-| Ensembles | `casper.py`, `magi/casper/ensemble/` | `native/python/casper/ensemble.py`, `native/src/casper/ensemble.cpp` |
-| Exportação | `exporter.py`, `magi/casper/export/rocketpy.py` | `native/python/profile_io.py` |
-| Visualização | `visuals.py`, `magi/visualization.py` | Sem equivalência presumida |
-| Estado e pontuação | `state_manager.py`, `scoring.py` | Consultar contratos do pipeline |
+A direção das dependências é `aplicação → magi → Magi_source`. O motor usa imports
+relativos entre seus módulos e não depende da fachada pública. Alterar a implementação
+não exige alterar consumidores enquanto nomes, argumentos e resultados públicos
+continuarem compatíveis. A API não converte automaticamente os contratos do protótipo
+nos contratos nativos: ambos permanecem disponíveis e distintos.
 
-## Fronteiras de manutenção
+```mermaid
+flowchart LR
+  App[Aplicação Python] --> API[magi: API pública]
+  API --> Legacy[Magi_source: legacy e extensions]
+  API --> Native[Magi_source: integração nativa Python]
+  Native --> CPP[Biblioteca compartilhada C++]
+```
 
-- BALTHASAR interpreta provedores; CASPER não deve incorporar HTTP ou formatos de provedores.
-- MELCHIOR fornece estatística; CASPER mantém a física e recalcula grandezas dependentes.
-- A CLI coordena operações; algoritmos pertencem aos respectivos subsistemas.
-- `native/include/magi/` define os contratos públicos C/C++. Alterações exigem revisão de ABI, binding e documentação.
-- `native/src/common/statistical_support.hpp` contém suporte interno compartilhado.
-- `native/python/weather.py` é uma fachada de compatibilidade; código novo deve usar BALTHASAR.
+`experiments/MAGI_App.py` *(presente na branch `experimental`)* permanece como aplicação consumidora, fora do motor. Os testes Python
+em `tests/` usam a API pública. Imports antigos como `from casper import ...` devem
+ser substituídos por `from magi.casper import ...`. Não adicione os diretórios internos
+do motor ao `PYTHONPATH`.
 
-O pacote `magi/` da raiz e o binding `native/python/magi.py` compartilham um nome.
-Também há módulos `balthasar`, `melchior` e `casper` nos dois caminhos. A resolução
-depende de `sys.path`: execute a CLI pelo caminho documentado e evite misturar
-os diretórios em um `PYTHONPATH` global. Uma reorganização física deve atualizar
-imports, notebooks, launcher e testes em conjunto.
+## Instalação e execução
 
-## Validação de mudanças
-
-A partir da raiz, para o código nativo:
+Na raiz do repositório:
 
 ```sh
-cmake -S native -B /tmp/magi-build -DCMAKE_BUILD_TYPE=Release
+python3 -m pip install -e '.[legacy,test,notebook]'
+python3 -m magi.cli --help
+python3 -m pytest tests
+cmake -S Magi_source/native -B /tmp/magi-build -DCMAKE_BUILD_TYPE=Release
 cmake --build /tmp/magi-build
 ctest --test-dir /tmp/magi-build --output-on-failure
 ```
 
-O CMake registra testes de física (`core.cpp`), ABI C (`abi.c`) e, quando encontra
-Python, binding e pipeline (`binding.py`, `pipeline.py`). Dependências e alternativas
-de compilação estão no [README nativo](../native/README.md).
+Para usar somente o binding nativo, `pip install -e .` basta para a camada Python.
+A biblioteca C++ precisa ser compilada separadamente e seu caminho fornecido a
+`Magi(caminho)` ou à opção `--library` da CLI. A instalação Python inclui o motor
+Python; não compila automaticamente o C++.
 
-Para o protótipo e suas extensões, em ambiente com as dependências Python instaladas:
+Consulte o [README nativo](../Magi_source/native/README.md), a
+[arquitetura dos subsistemas](../Magi_source/native/docs/ARCHITECTURE.md) e as
+[limitações de conformidade](../Magi_source/native/docs/CONFORMANCE.md).
+Documentos históricos na raiz preservam referências à estrutura anterior.
 
-```sh
-python3 -m pytest tests
-```
-
-Não execute o aplicativo como substituto de testes: sua orquestração pode adquirir
-dados e produzir artefatos. Mantenha os testes dos dois caminhos separados.
-
-## Documentação e evolução
-
-Use este mapa como entrada, os documentos de `native/docs/` para contratos nativos
-e [CONFORMANCE](../native/docs/CONFORMANCE.md) e
-[REQUIREMENTS](../native/docs/REQUIREMENTS.md) para lacunas e rastreabilidade.
-`capabilities.md` descreve o protótipo; `contexto_atual_magi.md` é um registro histórico
-com cópias de código, não uma fonte atual de implementação.
-
-Ao alterar responsabilidades ou entradas, atualize este mapa e a documentação do
-subsistema. Ao migrar uma função do protótipo, explicite contratos, unidades,
-proveniência e evidências de validação; a existência de funções com nomes semelhantes
-não comprova paridade. A implementação nativa permanece parcial.
+A organização de experimentos, suítes e artefatos está em
+[Desenvolvimento e distribuição](DEVELOPMENT.md). Os testes nativos ficam em
+`tests/native/` na raiz, fora do motor distribuído.

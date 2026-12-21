@@ -1,0 +1,9 @@
+# MAGI — Caminhos mantidos apenas na branch experimental (excluídos ao promover para main).
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
+experiments/
+debug/
+tests/experimental/
+docs/archive/
+.deployignore
+tools/promote_to_main.py
+.github/workflows/promote.yml
