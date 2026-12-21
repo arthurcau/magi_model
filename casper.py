@@ -1,3 +1,5 @@
+# MAGI — Reconstrói perfis e calcula física atmosférica.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import numpy as np
 import pandas as pd
 from scipy.interpolate import PchipInterpolator
@@ -57,7 +59,7 @@ class CasperPhysics:
         es = CasperPhysics.calc_vapor_pressure(temp_k)
         e = (rh_pct / 100.0) * es
         pressure_hpa = pressure_pa / 100.0
-        # q ≈ 0.622 * e / (p - 0.378 * e) but using simplified form commonly used:
+        # q ≈ 0.622 * e / (p - 0.378 * e) but using simplified form commonly used: ~A.C
         q = np.where(pressure_hpa > e, (0.622 * e) / (pressure_hpa - e), 0)
         return q
 
@@ -65,7 +67,7 @@ class CasperPhysics:
     def calc_rh_from_specific_humidity(pressure_pa, temp_k, q):
         es = CasperPhysics.calc_vapor_pressure(temp_k)
         pressure_hpa = pressure_pa / 100.0
-        # q = 0.622 * e / (p - e) => e = (q * p) / (0.622 + q)
+        # q = 0.622 * e / (p - e) => e = (q * p) / (0.622 + q) ~A.C
         e = (q * pressure_hpa) / (0.622 + q)
         rh = (e / es) * 100.0
         return np.clip(rh, 0, 100)
@@ -124,7 +126,7 @@ class CasperProcessor:
         self.z0 = self.SURFACE_ROUGHNESS.get(surface_scenario, 0.03)
 
     def _generate_surface_layer(self, z_grid, lowest_z_valid, u_ref, v_ref):
-        # Neutral log profile below lowest observation
+        # Neutral log profile below lowest observation ~A.C
         u_surf = np.zeros_like(z_grid, dtype=float)
         v_surf = np.zeros_like(z_grid, dtype=float)
         
@@ -161,7 +163,7 @@ class CasperProcessor:
         lowest_z = z_orig.min()
         highest_z = z_orig.max()
         
-        # Interpolate variables without extrapolation
+        # Interpolate variables without extrapolation ~A.C
         vars_to_interp = ['u_east_mps', 'v_north_mps', 'temperature_k', 'relative_humidity_pct']
         for var in vars_to_interp:
             if df_raw[var].notna().any():
@@ -176,7 +178,7 @@ class CasperProcessor:
             else:
                 df_grid[var] = np.nan
                 
-        # Interpolate pressure via ln(p)
+        # Interpolate pressure via ln(p) ~A.C
         if df_raw['pressure_pa'].notna().any():
             ln_p = np.log(df_raw['pressure_pa'].values)
             f_ln_p = PchipInterpolator(z_orig, ln_p, extrapolate=False)
@@ -195,7 +197,7 @@ class CasperProcessor:
             df_grid['pressure_pa'] = np.nan
 
 
-        # Apply surface layer for U and V below lowest forecast
+        # Apply surface layer for U and V below lowest forecast ~A.C
         mask_below = altitude_grid < lowest_z
         if np.any(mask_below):
             u_ref = df_raw['u_east_mps'].iloc[0]
@@ -203,20 +205,20 @@ class CasperProcessor:
             u_s, v_s = self._generate_surface_layer(altitude_grid, lowest_z, u_ref, v_ref)
             df_grid.loc[mask_below, 'u_east_mps'] = u_s[mask_below]
             df_grid.loc[mask_below, 'v_north_mps'] = v_s[mask_below]
-            # Keeping T, P, RH constant below lowest layer as approximation or leave NaN
-            # For Stage 2, leave them as NaN or fill forward? The roadmap says "Abaixo do menor nível... CASPER poderá utilizar modelo de camada superficial... Acima do último... não deverá haver extrapolação".
-            # For T, P, RH we will just backfill to surface for consistency, marked as synthetic.
+            # Keeping T, P, RH constant below lowest layer as approximation or leave NaN ~A.C
+            # For Stage 2, leave them as NaN or fill forward? The roadmap says "Abaixo do menor nível... CASPER poderá utilizar modelo de camada superficial... Acima do último... não deverá haver extrapolação". ~A.C
+            # For T, P, RH we will just backfill to surface for consistency, marked as synthetic. ~A.C
             df_grid.loc[mask_below, 'temperature_k'] = df_raw['temperature_k'].iloc[0]
-            df_grid.loc[mask_below, 'pressure_pa'] = df_raw['pressure_pa'].iloc[0] # A bit inaccurate physically, but keeps profile valid. A proper barometric formula could be used.
+            df_grid.loc[mask_below, 'pressure_pa'] = df_raw['pressure_pa'].iloc[0] # A bit inaccurate physically, but keeps profile valid. A proper barometric formula could be used. ~A.C
             df_grid.loc[mask_below, 'relative_humidity_pct'] = df_raw['relative_humidity_pct'].iloc[0]
 
-        # Re-derive dependents
+        # Re-derive dependents ~A.C
         df_grid['wind_speed_mps'], df_grid['wind_direction_from_deg'] = CasperPhysics.uv_to_speed_dir(df_grid['u_east_mps'], df_grid['v_north_mps'])
         df_grid['specific_humidity_kg_kg'] = CasperPhysics.calc_specific_humidity(df_grid['pressure_pa'], df_grid['temperature_k'], df_grid['relative_humidity_pct'])
         df_grid['density_kgm3'] = CasperPhysics.calc_density(df_grid['pressure_pa'], df_grid['temperature_k'], df_grid['relative_humidity_pct'])
         df_grid['wind_shear_s_1'] = CasperPhysics.calc_shear(df_grid['u_east_mps'].values, df_grid['v_north_mps'].values, df_grid['altitude_agl_m'].values)
         
-        # Diagnostics
+        # Diagnostics ~A.C
         eps_h = CasperPhysics.hydrostatic_diagnostic(df_grid['pressure_pa'].values, df_grid['density_kgm3'].values, df_grid['altitude_msl_m'].values)
         consecutive_failures = 0
         for e in eps_h:
@@ -228,7 +230,7 @@ class CasperProcessor:
                 print("HYDROSTATIC FAILURE: Profile fails diagnostic on 3 consecutive layers.")
                 break
                 
-        # Carry over metadata & cloud cover
+        # Carry over metadata & cloud cover ~A.C
         meta_cols = ['valid_time_utc', 'generation_time_utc', 'data_source', 'data_type', 'model_name', 'ensemble_member', 'ensemble_source', 'cloud_cover_pct']
         for col in meta_cols:
             if col in df_raw.columns:
@@ -236,7 +238,7 @@ class CasperProcessor:
         if 'cloud_cover_pct' not in df_grid.columns or df_grid['cloud_cover_pct'].isna().all():
             df_grid['cloud_cover_pct'] = np.clip(df_grid['relative_humidity_pct'] * 1.2, 15.0, 95.0)
             
-        # Quality flagging
+        # Quality flagging ~A.C
         df_grid['quality_flag'] = 'VALID'
         df_grid.loc[altitude_grid > highest_z, 'quality_flag'] = 'OUT_OF_VERTICAL_RANGE'
         df_grid.loc[mask_below, 'quality_flag'] = 'SYNTHETIC_SURFACE_LAYER'
@@ -259,7 +261,7 @@ class CasperProcessor:
             print("Covariance matrix dimension mismatch.")
             return []
             
-        # Eigendecomposition
+        # Eigendecomposition ~A.C
         eigenvalues, eigenvectors = np.linalg.eigh(cov_matrix)
         eigenvalues[eigenvalues < 0] = 0
         

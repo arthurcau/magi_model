@@ -1,3 +1,5 @@
+# MAGI — Converte e exporta ensembles para integração com RocketPy.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import warnings
 import xarray as xr
 import numpy as np
@@ -70,7 +72,7 @@ class RocketPyEnsembleExporter:
             rename_dict = {k: v for k, v in rename_dict.items() if k in ds_out.dims or k in ds_out.variables}
             ds_out = ds_out.rename(rename_dict)
 
-        # Global metadata
+        # Global metadata ~A.C
         ds_out.attrs.update({
             "title": "MAGI Atmospheric Ensemble",
             "institution": "MAGI",
@@ -85,13 +87,13 @@ class RocketPyEnsembleExporter:
         for var in ds_out.data_vars:
             encoding[var] = {"zlib": True, "complevel": self.config.get("compression_level", 4)}
 
-        # Setting proper units for CF time encoding to avoid the '6 minutes' or similar bugs
-        # when read by other tools (like netCDF4 in RocketPy)
+        # Setting proper units for CF time encoding to avoid the '6 minutes' or similar bugs ~A.C
+        # when read by other tools (like netCDF4 in RocketPy) ~A.C
         if "time" in ds_out.coords:
             encoding["time"] = {
                 "units": "hours since 1970-01-01 00:00:00",
                 "calendar": "proleptic_gregorian",
-                "dtype": "float64" # Ensuring it is a double-precision float to avoid rounding
+                "dtype": "float64" # Ensuring it is a double-precision float to avoid rounding ~A.C
             }
 
         ds_out.to_netcdf(filename, encoding=encoding)
@@ -105,33 +107,33 @@ def export_rocketpy_ensemble(ensemble, output="MAGI_ensemble.nc", horizon_hours=
     if not ensemble:
         raise ValueError("No ensemble members provided.")
         
-    # Standardize and extract single timestamp logic for generating evolution
+    # Standardize and extract single timestamp logic for generating evolution ~A.C
     df0 = ensemble[0]
     df0 = df0.dropna(subset=['pressure_pa', 'temperature_k', 'u_east_mps', 'v_north_mps'])
     
     if 'valid_time_utc' not in df0.columns:
         raise ValueError("Missing valid_time_utc in ensemble members.")
     
-    # We take the base time from the first member
+    # We take the base time from the first member ~A.C
     base_time = pd.to_datetime(df0['valid_time_utc'].iloc[0]).tz_localize(None)
     
-    # Generate continuous time axis
+    # Generate continuous time axis ~A.C
     num_timestamps = int(round(horizon_hours / timestep_hours)) + 1
-    # Use pd.Timedelta to support float values for timestep_hours (e.g., 30 seconds = 30/3600 hours)
+    # Use pd.Timedelta to support float values for timestep_hours (e.g., 30 seconds = 30/3600 hours) ~A.C
     step_delta = pd.Timedelta(hours=timestep_hours)
     time_array = pd.date_range(start=base_time, periods=num_timestamps, freq=step_delta)
     
-    pressure_levels = df0['pressure_pa'].values / 100.0 # Convert Pa to hPa
+    pressure_levels = df0['pressure_pa'].values / 100.0 # Convert Pa to hPa ~A.C
     
     nz = len(pressure_levels)
     num_members = len(ensemble)
     nt = len(time_array)
     
-    # Center lat/lon defaults if not present
+    # Center lat/lon defaults if not present ~A.C
     center_lat = df0['latitude'].iloc[0] if 'latitude' in df0.columns else -21.895
     center_lon = df0['longitude'].iloc[0] if 'longitude' in df0.columns else -48.966
     
-    # Grid de pelo menos 10km de raio (~0.1 graus = 11.1km)
+    # Grid de pelo menos 10km de raio (~0.1 graus = 11.1km) ~A.C
     delta_deg = 0.1
     lat_array = np.array([center_lat - delta_deg, center_lat, center_lat + delta_deg])
     lon_array = np.array([center_lon - delta_deg, center_lon, center_lon + delta_deg])
@@ -141,7 +143,7 @@ def export_rocketpy_ensemble(ensemble, output="MAGI_ensemble.nc", horizon_hours=
     
     shape = (num_members, nt, nz, ny, nx)
     
-    # Preallocate numpy arrays
+    # Preallocate numpy arrays ~A.C
     temp_arr = np.zeros(shape)
     hgt_arr = np.zeros(shape)
     u_arr = np.zeros(shape)
@@ -183,7 +185,7 @@ def export_rocketpy_ensemble(ensemble, output="MAGI_ensemble.nc", horizon_hours=
     ds["u_wind"] = (("member", "time", "pressure_level", "latitude", "longitude"), u_arr)
     ds["v_wind"] = (("member", "time", "pressure_level", "latitude", "longitude"), v_arr)
             
-    # Add units
+    # Add units ~A.C
     ds["temperature"].attrs.update({"units": "K"})
     ds["geopotential_height"].attrs.update({"units": "m"})
     ds["u_wind"].attrs.update({"units": "m/s"})
@@ -197,7 +199,7 @@ def export_rocketpy_ensemble(ensemble, output="MAGI_ensemble.nc", horizon_hours=
     exporter = RocketPyEnsembleExporter()
     exported_file = exporter.export(ds, output)
     
-    # 8. reabrir o arquivo e 9. validar novamente
+    # 8. reabrir o arquivo e 9. validar novamente ~A.C
     ds_reopen = xr.open_dataset(exported_file)
     t_vals = ds_reopen.time.values
     
@@ -205,17 +207,17 @@ def export_rocketpy_ensemble(ensemble, output="MAGI_ensemble.nc", horizon_hours=
         if horizon_hours > 0:
             raise ValueError(f"Expected multiple timestamps, got {len(t_vals)}")
     else:
-        # Check total duration in nanoseconds
-        # t_vals is datetime64[ns], so subtracting them gives timedelta64[ns].
-        # .astype('timedelta64[ns]') ensures the unit is ns before extracting the int value.
+        # Check total duration in nanoseconds ~A.C
+        # t_vals is datetime64[ns], so subtracting them gives timedelta64[ns]. ~A.C
+        # .astype('timedelta64[ns]') ensures the unit is ns before extracting the int value. ~A.C
         total_duration_ns = int(np.timedelta64(t_vals[-1] - t_vals[0], 'ns').astype('timedelta64[ns]').astype(int))
         expected_duration_ns = pd.Timedelta(hours=horizon_hours).value
         
-        # We allow a small float error tolerance by comparing nanoseconds
-        if abs(total_duration_ns - expected_duration_ns) > 1e6: # 1 ms tolerance
+        # We allow a small float error tolerance by comparing nanoseconds ~A.C
+        if abs(total_duration_ns - expected_duration_ns) > 1e6: # 1 ms tolerance ~A.C
             raise ValueError(f"Round-trip time validation failed. Expected {horizon_hours}h duration, got {total_duration_ns} ns")
             
-        # Check step size
+        # Check step size ~A.C
         step_ns = int(np.timedelta64(t_vals[1] - t_vals[0], 'ns').astype('timedelta64[ns]').astype(int))
         expected_step_ns = pd.Timedelta(hours=timestep_hours).value
         if abs(step_ns - expected_step_ns) > 1e6:

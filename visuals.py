@@ -1,3 +1,5 @@
+# MAGI — Produz painéis e gráficos atmosféricos.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import os
 import math
 import requests
@@ -16,7 +18,7 @@ from PIL import Image
 SITE_LATITUDE = -21.89021
 SITE_LONGITUDE = -49.01827
 
-# --- Configurable logo path ---
+# --- Configurable logo path --- ~A.C
 PROJECT_DIR = Path(__file__).resolve().parent
 MAGI_LOGO_PATH = PROJECT_DIR / "Logo_Magi_light.png"
 
@@ -46,9 +48,9 @@ class LayoutReport:
                 b1 = boxes[i]['bbox']
                 b2 = boxes[j]['bbox']
                 
-                # Check intersection
+                # Check intersection ~A.C
                 if not (b1.x1 < b2.x0 or b1.x0 > b2.x1 or b1.y1 < b2.y0 or b1.y0 > b2.y1):
-                    # Only report if they are from different conceptual groups
+                    # Only report if they are from different conceptual groups ~A.C
                     n1, n2 = boxes[i]['name'], boxes[j]['name']
                     if n1.split('_')[0] != n2.split('_')[0]:
                         self.issues.append(f"Collision detected between {n1} and {n2}")
@@ -122,7 +124,7 @@ WARN_PALETTE = {
     'nominal_blue': '#74A7FF',
 }
 
-# --- Helper: Human-readable model name ---
+# --- Helper: Human-readable model name --- ~A.C
 _MODEL_DISPLAY_NAMES = {
     "deterministic_control": "GFS Deterministic Control",
     "ERA5_legacy": "ERA5 Reanalysis (Legacy)",
@@ -134,7 +136,7 @@ def _friendly_model_name(raw_name):
     """Convert internal model identifiers to human-readable display names."""
     if raw_name in _MODEL_DISPLAY_NAMES:
         return _MODEL_DISPLAY_NAMES[raw_name]
-    # Capitalise words as fallback
+    # Capitalise words as fallback ~A.C
     return raw_name.replace('_', ' ').title() if raw_name else 'Unknown'
 
 def _friendly_timestamp(ts):
@@ -146,13 +148,13 @@ def _friendly_timestamp(ts):
             return str(ts)
     if not isinstance(ts, (pd.Timestamp, datetime.datetime)):
         return str(ts)
-    # Ensure UTC
+    # Ensure UTC ~A.C
     if ts.tzinfo is None:
         ts_utc = ts
     else:
         ts_utc = ts.tz_convert('UTC') if hasattr(ts, 'tz_convert') else ts
     utc_str = ts_utc.strftime("%d %b %Y, %H:%M UTC")
-    # BRT = UTC-3
+    # BRT = UTC-3 ~A.C
     try:
         ts_brt = ts_utc - pd.Timedelta(hours=3) if isinstance(ts_utc, pd.Timestamp) else ts_utc - datetime.timedelta(hours=3)
         brt_str = ts_brt.strftime("%H:%M BRT")
@@ -173,7 +175,7 @@ class CasperVisualsV3:
         ax_text = fig.add_subplot(inner[0])
         ax_text.axis('off')
         
-        # Wrap subtitle to prevent overflow
+        # Wrap subtitle to prevent overflow ~A.C
         wrapped_sub = "\n".join(textwrap.wrap(subtitle, width=wrap_width))
         
         t1 = ax_text.text(0.5, 0.70, title, fontsize=12, fontweight='bold', color=MAGI_PALETTE['text'], ha='center', va='bottom')
@@ -196,7 +198,7 @@ class CasperVisualsV3:
         FIGURE_HEIGHT_PX = 1176
         FIGURE_DPI = 100
 
-        # Save original palette to restore later
+        # Save original palette to restore later ~A.C
         original_palette = None
         if is_example:
             original_palette = MAGI_PALETTE.copy()
@@ -210,17 +212,17 @@ class CasperVisualsV3:
         
         fig.subplots_adjust(top=0.98, bottom=0.02, left=0.02, right=0.98)
 
-        # =====================================================================
-        # OUTER LAYOUT: Header / Main Content / Footer
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # OUTER LAYOUT: Header / Main Content / Footer ~A.C
+        # ===================================================================== ~A.C
         outer = gridspec.GridSpec(nrows=3, ncols=1, height_ratios=[0.10, 0.85, 0.05], hspace=0.02)
 
-        # =====================================================================
-        # 1. HEADER — Logo + Title + Metadata
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 1. HEADER — Logo + Title + Metadata ~A.C
+        # ===================================================================== ~A.C
         head_grid = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[0], width_ratios=[0.18, 0.82], wspace=0.02)
         
-        # --- Logo cell (upper-left) ---
+        # --- Logo cell (upper-left) --- ~A.C
         ax_logo = fig.add_subplot(head_grid[0])
         ax_logo.axis('off')
         logo_loaded = False
@@ -228,9 +230,9 @@ class CasperVisualsV3:
             if MAGI_LOGO_PATH.exists():
                 logo_img = Image.open(MAGI_LOGO_PATH).convert("RGBA")
                 logo_arr = np.array(logo_img)
-                # Verify real alpha channel (not all-255)
+                # Verify real alpha channel (not all-255) ~A.C
                 if logo_arr.shape[2] == 4 and logo_arr[:,:,3].min() < 250:
-                    # Target: ~65px height in final image. Logo natural aspect preserved.
+                    # Target: ~65px height in final image. Logo natural aspect preserved. ~A.C
                     target_h_px = 65
                     max_w_px = 280
                     scale = target_h_px / logo_img.height
@@ -253,7 +255,7 @@ class CasperVisualsV3:
         except Exception as e:
             print(f"WARNING: Failed to load logo: {e}; generating dashboard without logo.")
         
-        # --- Title + Metadata cell ---
+        # --- Title + Metadata cell --- ~A.C
         head_text_grid = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=head_grid[1], height_ratios=[0.55, 0.45], hspace=0.0)
         
         ax_ht = fig.add_subplot(head_text_grid[0])
@@ -275,11 +277,11 @@ class CasperVisualsV3:
         if is_example:
             meta_str = f"Data do evento: {_friendly_timestamp(state_info.get('requested_valid_time_utc', 'N/A'))} | Score de severidade: {score_info.get('score', 0):.1f}/100 | Fonte: {state_info.get('model_name', 'ERA5 Historical')}"
         else:
-            # Human-readable valid time
+            # Human-readable valid time ~A.C
             valid_time = state_info.get('requested_valid_time_utc', 'N/A')
             valid_time_str = _friendly_timestamp(valid_time)
             
-            # Human-readable model name
+            # Human-readable model name ~A.C
             model_name_raw = df_nominal.get('model_name', ['Unknown']).iloc[0] if df_nominal is not None and 'model_name' in df_nominal.columns else 'Unknown'
             model_name = _friendly_model_name(model_name_raw)
             
@@ -292,9 +294,9 @@ class CasperVisualsV3:
         t_hm = ax_hm.text(0.0, 0.9, meta_str, ha='left', va='top', fontsize=12, color=MAGI_PALETTE['muted'])
         report.register_text(t_hm, "head_meta")
 
-        # =====================================================================
-        # MAIN CONTENT — Left plots + Right column
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # MAIN CONTENT — Left plots + Right column ~A.C
+        # ===================================================================== ~A.C
         main_content = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[1], width_ratios=[2.7, 1.6], wspace=0.10)
         left = gridspec.GridSpecFromSubplotSpec(4, 1, subplot_spec=main_content[0], height_ratios=[1.15, 0.75, 0.15, 1.3], hspace=0.35)
         
@@ -304,9 +306,9 @@ class CasperVisualsV3:
         valid_mask = df_nominal['quality_flag'] != 'OUT_OF_VERTICAL_RANGE' if df_nominal is not None else np.array([], dtype=bool)
         z_valid = z_grid[valid_mask] if len(z_grid) else np.array([])
 
-        # =====================================================================
-        # 4. WIND SPEED DYNAMICS
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 4. WIND SPEED DYNAMICS ~A.C
+        # ===================================================================== ~A.C
         ax_wind = CasperVisualsV3._create_title_axes(fig, top[0], "Wind Speed Dynamics",
                     "Vertical wind speed profile and historical percentiles", report, wrap_width=55)
         has_hist_wind = False
@@ -334,9 +336,9 @@ class CasperVisualsV3:
         ax_wind.set_ylim(0, 3000)
         ax_wind.legend(loc='upper right', frameon=True, facecolor=MAGI_PALETTE['panel'], edgecolor=MAGI_PALETTE['grid'], fontsize=9)
 
-        # =====================================================================
-        # 5. U/V VECTORISATION
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 5. U/V VECTORISATION ~A.C
+        # ===================================================================== ~A.C
         ax_uv = CasperVisualsV3._create_title_axes(fig, top[1], "U/V Vectorisation",
                     "East (U) and North (V) components", report, wrap_width=30)
         plt.setp(ax_uv.get_yticklabels(), visible=False)
@@ -373,9 +375,9 @@ class CasperVisualsV3:
         ax_uv.set_xlabel("Wind component velocity (m/s)", fontsize=9, color=MAGI_PALETTE['text'])
         ax_uv.legend(loc='upper right', frameon=True, facecolor=MAGI_PALETTE['panel'], edgecolor=MAGI_PALETTE['grid'], fontsize=7)
 
-        # =====================================================================
-        # 6. WIND SHEAR MAGNITUDE
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 6. WIND SHEAR MAGNITUDE ~A.C
+        # ===================================================================== ~A.C
         ax_shear = CasperVisualsV3._create_title_axes(fig, top[2], "Wind Shear Magnitude",
                     "Vertical gradient of the horizontal wind vector", report, wrap_width=40)
         plt.setp(ax_shear.get_yticklabels(), visible=False)
@@ -384,7 +386,7 @@ class CasperVisualsV3:
             ax_shear.plot(df_stats['wind_shear_s_1_mean'], df_stats['altitude_agl_m'],
                           color=MAGI_PALETTE['historical_mean'], linestyle='-.', linewidth=1.5, label='Hist Mean')
         
-        # Forecast ensemble shear envelope
+        # Forecast ensemble shear envelope ~A.C
         if df_ensembles:
             try:
                 all_shear_ens = np.array([df['wind_shear_s_1'].values for df in df_ensembles if 'wind_shear_s_1' in df.columns])
@@ -404,7 +406,7 @@ class CasperVisualsV3:
             max_shear = np.nanmax(shear_vals)
             max_idx = np.nanargmax(shear_vals)
             max_alt = z_valid[max_idx]
-            # Determine if the max shear altitude belongs to a synthetic surface layer
+            # Determine if the max shear altitude belongs to a synthetic surface layer ~A.C
             max_qf = ''
             if df_nominal is not None and 'quality_flag' in df_nominal.columns:
                 max_qf = df_nominal.loc[df_nominal['altitude_agl_m'] == max_alt, 'quality_flag'].values
@@ -420,9 +422,9 @@ class CasperVisualsV3:
         ax_shear.set_xlabel("Shear magnitude (s⁻¹)", fontsize=9, color=MAGI_PALETTE['text'])
         ax_shear.legend(loc='upper left', frameon=True, facecolor=MAGI_PALETTE['panel'], edgecolor=MAGI_PALETTE['grid'], fontsize=8)
 
-        # =====================================================================
-        # 7. MAXIMUM COLUMN WIND FORECAST — NEXT 24 HOURS
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 7. MAXIMUM COLUMN WIND FORECAST — NEXT 24 HOURS ~A.C
+        # ===================================================================== ~A.C
         middle = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=left[1], width_ratios=[3.25, 1.0], wspace=0.18)
         
         ax_bar = CasperVisualsV3._create_title_axes(fig, middle[0],
@@ -443,9 +445,9 @@ class CasperVisualsV3:
             ['Typical', 'Moderate', 'Severe'])]
         ax_bar.legend(handles=handles, loc='upper right', frameon=True, facecolor=MAGI_PALETTE['panel'], edgecolor=MAGI_PALETTE['grid'], fontsize=9)
 
-        # =====================================================================
-        # 8. AIR DENSITY PROFILE (Thermodynamic)
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 8. AIR DENSITY PROFILE (Thermodynamic) ~A.C
+        # ===================================================================== ~A.C
         ax_temp = CasperVisualsV3._create_title_axes(fig, middle[1], "Air Density Profile",
                     "Air-density variation with altitude", report, wrap_width=35)
         plt.setp(ax_temp.get_yticklabels(), visible=False)
@@ -475,9 +477,9 @@ class CasperVisualsV3:
                              bbox=dict(facecolor=MAGI_PALETTE['bg'], alpha=0.9, edgecolor='none', boxstyle='round,pad=0.3'))
         ax_temp.legend(loc='lower left', frameon=True, facecolor=MAGI_PALETTE['panel'], edgecolor=MAGI_PALETTE['grid'], fontsize=8)
 
-        # =====================================================================
-        # 11. WIND ROSES
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 11. WIND ROSES ~A.C
+        # ===================================================================== ~A.C
         rose_bands = gridspec.GridSpecFromSubplotSpec(4, 1, subplot_spec=left[3], height_ratios=[0.12, 0.95, 0.22, 0.18], hspace=0.0)
         r_titles = gridspec.GridSpecFromSubplotSpec(1, 5, subplot_spec=rose_bands[0], wspace=0.45)
         r_polars = gridspec.GridSpecFromSubplotSpec(1, 5, subplot_spec=rose_bands[1], wspace=0.45)
@@ -494,7 +496,7 @@ class CasperVisualsV3:
         bins = np.arange(0, 360 + 22.5, 22.5)
         theta = np.radians(bins[:-1] + 11.25)
         
-        # Compute a consistent radial limit across all roses
+        # Compute a consistent radial limit across all roses ~A.C
         global_max_r = 5
         for i, alt in enumerate(alts):
             idx = (np.abs(z_grid - alt)).argmin() if len(z_grid) else 0
@@ -526,7 +528,7 @@ class CasperVisualsV3:
             ax_r = fig.add_subplot(r_polars[0, i], polar=True)
             ax_r.set_facecolor(MAGI_PALETTE['panel'])
             
-            # Use cardinal labels instead of degree labels
+            # Use cardinal labels instead of degree labels ~A.C
             ax_r.set_xticks(cardinal_angles)
             ax_r.set_xticklabels(cardinal_labels, fontsize=7, color=MAGI_PALETTE['text'])
             ax_r.tick_params(pad=3, labelsize=7)
@@ -575,14 +577,14 @@ class CasperVisualsV3:
                            ha='center', va='center', fontsize=9, color=MAGI_PALETTE['text'])
             report.register_text(td, f"rose_desc_{i}")
 
-        # =====================================================================
-        # RIGHT COLUMN — Operational Summary + Diagnostics + Map
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # RIGHT COLUMN — Operational Summary + Diagnostics + Map ~A.C
+        # ===================================================================== ~A.C
         right = gridspec.GridSpecFromSubplotSpec(3, 1, subplot_spec=main_content[1], height_ratios=[0.75, 0.75, 2.50], hspace=0.25)
 
-        # =====================================================================
-        # 9. OPERATIONAL SUMMARY
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 9. OPERATIONAL SUMMARY ~A.C
+        # ===================================================================== ~A.C
         cards_outer = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=right[0], height_ratios=[0.72, 0.28], hspace=0.1)
         ax_cards = CasperVisualsV3._create_title_axes(fig, cards_outer[0], "Operational Summary",
                     "", report, wrap_width=35)
@@ -635,12 +637,12 @@ class CasperVisualsV3:
         ax_prov.text(0.5, 0.5, prov_text, ha='center', va='center', fontsize=9, color=MAGI_PALETTE['muted'],
                      bbox=dict(facecolor=MAGI_PALETTE['panel'], edgecolor=MAGI_PALETTE['grid'], boxstyle='round,pad=0.5'))
 
-        # =====================================================================
-        # 10. CONVECTIVE PARAMETERS & CLOUD COVER
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 10. CONVECTIVE PARAMETERS & CLOUD COVER ~A.C
+        # ===================================================================== ~A.C
         right_conv = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=right[1], hspace=0.35)
         
-        # --- Convective Parameters ---
+        # --- Convective Parameters --- ~A.C
         ax_cape = CasperVisualsV3._create_title_axes(fig, right_conv[0], "Convective Parameters",
                     "Thunderstorm potential indices", report, wrap_width=35)
         cape_val = df_nominal['cape_jkg'].iloc[0] if df_nominal is not None and 'cape_jkg' in df_nominal.columns else np.nan
@@ -655,7 +657,7 @@ class CasperVisualsV3:
                          bbox=dict(facecolor=MAGI_PALETTE['bg'], alpha=0.8, edgecolor=MAGI_PALETTE['grid'], boxstyle='round,pad=0.3'))
         ax_cape.set_xticks([]); ax_cape.set_yticks([])
 
-        # --- Cloud Cover Forecast ---
+        # --- Cloud Cover Forecast --- ~A.C
         ax_cloud = CasperVisualsV3._create_title_axes(fig, right_conv[1], "Cloud Cover Forecast",
                     "Sky obscured by clouds", report, wrap_width=35)
         if not np.isnan(cloud_pct):
@@ -669,9 +671,9 @@ class CasperVisualsV3:
                           bbox=dict(facecolor=MAGI_PALETTE['bg'], alpha=0.8, edgecolor=MAGI_PALETTE['grid'], boxstyle='round,pad=0.3'))
         ax_cloud.set_xticks([]); ax_cloud.set_yticks([])
 
-        # =====================================================================
-        # 12. REGIONAL MAP
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 12. REGIONAL MAP ~A.C
+        # ===================================================================== ~A.C
         ax_map = CasperVisualsV3._create_title_axes(fig, right[2],
                     "Regional Location Map, Radar & Satellite Overlay",
                     "Geographical context with real-time weather layers", report, wrap_width=40)
@@ -728,14 +730,14 @@ class CasperVisualsV3:
                             fontsize=9, fontweight='bold', color='white',
                             bbox=dict(facecolor=WARN_PALETTE['severe_primary'], alpha=0.9, edgecolor='none', boxstyle='round,pad=0.4'), zorder=25)
             else:
-                # --- Cloud cover overlay (synthetic satellite layer) ---
+                # --- Cloud cover overlay (synthetic satellite layer) --- ~A.C
                 try:
                     cloud_pct_val = cloud_pct if not np.isnan(cloud_pct) else (df_nominal['cloud_cover_pct'].iloc[0] if df_nominal is not None and 'cloud_cover_pct' in df_nominal.columns else np.nan)
                     if not np.isnan(cloud_pct_val) and cloud_pct_val > 0:
                         from PIL import ImageFilter
                         map_size = 256 * 3
                         np.random.seed(137)
-                        # Multi-octave noise for realistic cloud texture
+                        # Multi-octave noise for realistic cloud texture ~A.C
                         cloud_noise = np.zeros((map_size, map_size), dtype=np.float64)
                         for _oct, (sz, weight) in enumerate([(6, 0.50), (12, 0.30), (24, 0.20)]):
                             noise_oct = np.random.rand(sz, sz)
@@ -743,19 +745,19 @@ class CasperVisualsV3:
                             n_img = n_img.resize((map_size, map_size), Image.BICUBIC)
                             n_img = n_img.filter(ImageFilter.GaussianBlur(radius=max(map_size // sz // 2, 4)))
                             cloud_noise += np.array(n_img).astype(np.float64) / 255.0 * weight
-                        # Normalise to [0, 1]
+                        # Normalise to [0, 1] ~A.C
                         cn_min, cn_max = cloud_noise.min(), cloud_noise.max()
                         if cn_max > cn_min:
                             cloud_noise = (cloud_noise - cn_min) / (cn_max - cn_min)
-                        # Percentile threshold guarantees exactly cloud_pct_val% of pixels are covered
+                        # Percentile threshold guarantees exactly cloud_pct_val% of pixels are covered ~A.C
                         cloud_threshold = np.percentile(cloud_noise, 100 - cloud_pct_val)
                         cloud_mask = cloud_noise > cloud_threshold
-                        # Build RGBA cloud layer with soft edges
+                        # Build RGBA cloud layer with soft edges ~A.C
                         max_alpha = int(np.clip(cloud_pct_val / 100.0 * 160 + 50, 50, 210))
                         cloud_layer = np.zeros((map_size, map_size, 4), dtype=np.uint8)
-                        cloud_layer[cloud_mask, 0] = 220  # R
-                        cloud_layer[cloud_mask, 1] = 220  # G
-                        cloud_layer[cloud_mask, 2] = 235  # B
+                        cloud_layer[cloud_mask, 0] = 220  # R ~A.C
+                        cloud_layer[cloud_mask, 1] = 220  # G ~A.C
+                        cloud_layer[cloud_mask, 2] = 235  # B ~A.C
                         alpha_raw = (cloud_noise[cloud_mask] - cloud_threshold) / max(cloud_noise.max() - cloud_threshold, 0.01)
                         alpha_raw = np.clip(alpha_raw, 0.0, 1.0)
                         cloud_layer[cloud_mask, 3] = (alpha_raw * max_alpha).astype(np.uint8)
@@ -765,7 +767,7 @@ class CasperVisualsV3:
                 except Exception:
                     pass
 
-                # --- Radar overlay (RainViewer API v2) ---
+                # --- Radar overlay (RainViewer API v2) --- ~A.C
                 try:
                     r_radar = requests.get("https://api.rainviewer.com/public/weather-maps.json", timeout=3)
                     if r_radar.status_code == 200:
@@ -790,7 +792,7 @@ class CasperVisualsV3:
                 except Exception:
                     pass
                 
-            # Render order: base map → satellite → radar → marker → compass → labels → attribution
+            # Render order: base map → satellite → radar → marker → compass → labels → attribution ~A.C
             ax_map.imshow(np.array(img_map), extent=[0, 768, 768, 0], zorder=1)
             marker_x, marker_y = (1 + xtile_frac - xtile) * 256, (1 + ytile_frac - ytile) * 256
             
@@ -798,22 +800,22 @@ class CasperVisualsV3:
             ax_map.set_xlim(marker_x - crop_w, marker_x + crop_w)
             ax_map.set_ylim(marker_y + crop_h, marker_y - crop_h)
             
-            # Launch-site marker
+            # Launch-site marker ~A.C
             marker_color = WARN_PALETTE['severe_primary'] if is_example else MAGI_PALETTE['current_observation']
             ax_map.scatter([marker_x], [marker_y], color=marker_color, s=180, edgecolor='black', linewidth=2, zorder=5)
             
-            # Launch-site label with leader line
+            # Launch-site label with leader line ~A.C
             ax_map.annotate("Iacanga Launch Site", 
                             xy=(marker_x, marker_y), xytext=(marker_x - 130, marker_y - 130),
                             color='white', fontweight='bold', fontsize=11,
                             bbox=dict(facecolor='black', alpha=0.7, edgecolor='none', boxstyle='round,pad=0.4'),
                             arrowprops=dict(arrowstyle="-", color='white', lw=1.5, alpha=0.8), zorder=20)
             
-            # Compass (upper-right safe zone)
+            # Compass (upper-right safe zone) ~A.C
             compass_ax = ax_map.inset_axes([0.82, 0.80, 0.14, 0.14])
             compass_ax.axis('off')
             compass_ax.add_patch(patches.Circle((0.5, 0.5), 0.4, fill=False, color='white', linewidth=2))
-            # N label omitted — redundant with edge cardinal N
+            # N label omitted — redundant with edge cardinal N ~A.C
             
             sfc_dir = df_nominal['wind_direction_from_deg'].iloc[0] if df_nominal is not None and 'wind_direction_from_deg' in df_nominal.columns else 45
             sfc_spd = df_nominal['wind_speed_mps'].iloc[0] if df_nominal is not None and 'wind_speed_mps' in df_nominal.columns else 0.0
@@ -822,15 +824,15 @@ class CasperVisualsV3:
             compass_ax.arrow(0.5, 0.5, 0.3 * math.cos(theta_rad), 0.3 * math.sin(theta_rad),
                            head_width=0.08, head_length=0.15, fc=compass_color, ec='white', linewidth=2, zorder=10)
             
-            # N/E/S/W cardinal markers (all four visible)
+            # N/E/S/W cardinal markers (all four visible) ~A.C
             for t_pos, t_str in [((0.5, 0.97), 'N'), ((0.97, 0.5), 'E'), ((0.5, 0.07), 'S'), ((0.03, 0.5), 'W')]:
                 ax_map.text(t_pos[0], t_pos[1], t_str, transform=ax_map.transAxes, ha="center", va="center",
                            bbox=dict(boxstyle="round,pad=0.25", facecolor="#2B2D38", alpha=0.85, edgecolor="none"),
                            color="white", fontweight="bold", fontsize=12, zorder=20)
             
-            # Radar dBZ colour scale (compact, if radar is active)
+            # Radar dBZ colour scale (compact, if radar is active) ~A.C
             if has_radar:
-                # Compact dBZ bar
+                # Compact dBZ bar ~A.C
                 cbar_ax = ax_map.inset_axes([0.05, 0.12, 0.30, 0.035])
                 cbar_ax.set_xlim(0, 70)
                 cbar_ax.set_yticks([])
@@ -850,7 +852,7 @@ class CasperVisualsV3:
                             fontsize=9, color='white', fontweight='bold',
                             bbox=dict(facecolor='black', alpha=0.6, edgecolor='none', boxstyle='round,pad=0.2'))
             
-            # Attribution (bottom edge, right)
+            # Attribution (bottom edge, right) ~A.C
             ax_map.text(0.98, 0.005, "© OpenStreetMap / CartoDB | Radar: RainViewer",
                        ha='right', va='bottom', transform=ax_map.transAxes, fontsize=7,
                        color='white', bbox=dict(facecolor='#1c1c28', alpha=0.8, edgecolor='none', boxstyle='round,pad=0.1'), zorder=25)
@@ -859,9 +861,9 @@ class CasperVisualsV3:
                        color=MAGI_PALETTE['text'], fontsize=14,
                        bbox=dict(facecolor=MAGI_PALETTE['panel'], edgecolor=MAGI_PALETTE['grid'], boxstyle='round,pad=1'))
 
-        # =====================================================================
-        # 14. FOOTER
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 14. FOOTER ~A.C
+        # ===================================================================== ~A.C
         foot_grid = gridspec.GridSpecFromSubplotSpec(1, 3, subplot_spec=outer[2], width_ratios=[1.1, 1, 0.9])
         
         ax_fl = fig.add_subplot(foot_grid[0])
@@ -884,9 +886,9 @@ class CasperVisualsV3:
                          fontsize=11, color='#FF7597', fontweight='bold', ha='right', va='center')
         report.register_text(tf3, "foot_r")
         
-        # =====================================================================
-        # DYNAMIC MAP TITLE — update based on what layers were actually rendered
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # DYNAMIC MAP TITLE — update based on what layers were actually rendered ~A.C
+        # ===================================================================== ~A.C
         title_str = "Regional Location Map — Weather Layers Unavailable"
         if has_radar and has_sat: title_str = "Regional Location Map, Radar & Satellite Overlay"
         elif has_radar: title_str = "Regional Location Map & Radar Overlay"
@@ -896,9 +898,9 @@ class CasperVisualsV3:
             if "title" in item['name'] and "Regio" in item['obj'].get_text():
                 item['obj'].set_text(title_str)
 
-        # =====================================================================
-        # 15. SAVE & VALIDATE
-        # =====================================================================
+        # ===================================================================== ~A.C
+        # 15. SAVE & VALIDATE ~A.C
+        # ===================================================================== ~A.C
         file_name = "magi_painel_exemplo" if is_example else "magi_operational_panorama"
         VisualManager.save_figure(fig, file_name, report)
         

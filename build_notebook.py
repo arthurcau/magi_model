@@ -1,3 +1,5 @@
+# MAGI — Gera o notebook a partir do aplicativo Python.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import nbformat as nbf
 import re
 import os

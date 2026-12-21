@@ -1,3 +1,5 @@
+# MAGI — Gera membros sintéticos a partir de perfis nominais.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import numpy as np
 import xarray as xr
 from .eof import apply_eof_perturbation
@@ -16,7 +18,7 @@ class SyntheticEnsembleGenerator:
         Generates num_members physically realistic perturbations.
         Returns a list of dictionaries containing U, V, T, HGT arrays for each member.
         """
-        # Try EOF approach
+        # Try EOF approach ~A.C
         perturbations = apply_eof_perturbation(nominal_profile, cov_matrix, self.rng, self.nz, num_members)
         
         u_nom = np.array(nominal_profile.get("u_wind", np.zeros(self.nz)))
@@ -35,8 +37,8 @@ class SyntheticEnsembleGenerator:
                     "geopotential_height": hgt_m
                 })
         else:
-            # Fallback to vertical correlation model
-            L = 10.0 # Correlation length in pressure indices
+            # Fallback to vertical correlation model ~A.C
+            L = 10.0 # Correlation length in pressure indices ~A.C
             cov_z = np.exp(-np.abs(np.arange(self.nz)[:, None] - np.arange(self.nz)[None, :]) / L)
             L_chol = np.linalg.cholesky(cov_z + 1e-6 * np.eye(self.nz))
             

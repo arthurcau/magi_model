@@ -1,3 +1,5 @@
+# MAGI — Coordena a geração de ensembles.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import xarray as xr
 import numpy as np
 import pandas as pd
@@ -13,13 +15,13 @@ class EnsembleGenerator:
         self.num_members = self.config.get("members", 31)
         self.rng = np.random.default_rng(self.seed)
         
-        # Default pressure levels from config, or sensible defaults
+        # Default pressure levels from config, or sensible defaults ~A.C
         self.pressure_levels = self.config.get("pressure_levels", [
             1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 
             550, 500, 450, 400, 350, 300, 250, 200, 150, 100, 70, 50, 30, 20, 10
         ])
         
-        # Spatial config
+        # Spatial config ~A.C
         spatial = self.config.get("spatial", {})
         self.radius_deg = spatial.get("radius_deg", 0.5)
         self.res_deg = spatial.get("resolution_deg", 0.25)
@@ -43,7 +45,7 @@ class EnsembleGenerator:
                 "longitude": lons
             }
         )
-        # Add metadata for coords
+        # Add metadata for coords ~A.C
         ds.pressure_level.attrs["units"] = "hPa"
         ds.latitude.attrs["units"] = "degrees_north"
         ds.longitude.attrs["units"] = "degrees_east"
@@ -61,23 +63,23 @@ class EnsembleGenerator:
         
         ds = self.create_empty_cube(times, lats, lons, members)
         
-        # We assume nominal_profile has T, HGT, U, V interpolated to the pressure_levels
-        # and cov_matrix is for state vector [U, V, T, q] (as in MELCHIOR) or similar.
-        # For simplicity in this base implementation, we do a basic EOF/PCA perturbation.
+        # We assume nominal_profile has T, HGT, U, V interpolated to the pressure_levels ~A.C
+        # and cov_matrix is for state vector [U, V, T, q] (as in MELCHIOR) or similar. ~A.C
+        # For simplicity in this base implementation, we do a basic EOF/PCA perturbation. ~A.C
         
-        # Let's say nz is the number of pressure levels.
+        # Let's say nz is the number of pressure levels. ~A.C
         nz = len(self.pressure_levels)
         
-        # Define empty arrays for the 5D variables
+        # Define empty arrays for the 5D variables ~A.C
         shape = (self.num_members, len(times), nz, len(lats), len(lons))
         
-        # Initialize variables
+        # Initialize variables ~A.C
         ds["temperature"] = (("member", "time", "pressure_level", "latitude", "longitude"), np.zeros(shape))
         ds["geopotential_height"] = (("member", "time", "pressure_level", "latitude", "longitude"), np.zeros(shape))
         ds["u_wind"] = (("member", "time", "pressure_level", "latitude", "longitude"), np.zeros(shape))
         ds["v_wind"] = (("member", "time", "pressure_level", "latitude", "longitude"), np.zeros(shape))
         
-        # Add units and standard names
+        # Add units and standard names ~A.C
         ds["temperature"].attrs.update({"units": "K", "standard_name": "air_temperature"})
         ds["geopotential_height"].attrs.update({"units": "m", "standard_name": "geopotential_height"})
         ds["u_wind"].attrs.update({"units": "m s-1", "standard_name": "eastward_wind"})
@@ -91,7 +93,7 @@ class EnsembleGenerator:
         for idx, m in enumerate(members):
             prof = member_profiles[idx]
             
-            # Broadcast to spatial grid
+            # Broadcast to spatial grid ~A.C
             for i_lat, lat in enumerate(lats):
                 for i_lon, lon in enumerate(lons):
                     ds["u_wind"][m, 0, :, i_lat, i_lon] = prof["u_wind"]

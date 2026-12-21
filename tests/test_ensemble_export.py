@@ -1,3 +1,5 @@
+# MAGI — Verifica a exportação de ensembles.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import os
 import pytest
 import numpy as np
@@ -6,7 +8,7 @@ import xarray as xr
 import datetime
 import sys
 
-# Add root to sys path to allow importing magi
+# Add root to sys path to allow importing magi ~A.C
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from magi.casper.ensemble.generator import EnsembleGenerator
@@ -36,7 +38,7 @@ def dummy_ensemble_ds():
 def test_ensemble_generator(dummy_ensemble_ds):
     ds = dummy_ensemble_ds
     
-    # 1. Dimensions
+    # 1. Dimensions ~A.C
     assert set(ds.dims) == {"member", "time", "pressure_level", "latitude", "longitude"}
     assert ds.sizes["member"] == 5
     assert ds.sizes["time"] == 1
@@ -44,12 +46,12 @@ def test_ensemble_generator(dummy_ensemble_ds):
     assert ds.sizes["latitude"] == 3
     assert ds.sizes["longitude"] == 3
     
-    # 2. Variables
+    # 2. Variables ~A.C
     for var in ["temperature", "geopotential_height", "u_wind", "v_wind"]:
         assert var in ds.variables
         assert not np.isnan(ds[var].values).any()
         
-    # 3. Units
+    # 3. Units ~A.C
     assert ds["temperature"].attrs["units"] == "K"
     assert ds["geopotential_height"].attrs["units"] == "m"
     assert ds["u_wind"].attrs["units"] == "m s-1"
@@ -58,9 +60,9 @@ def test_ensemble_generator(dummy_ensemble_ds):
     assert ds["latitude"].attrs["units"] == "degrees_north"
     assert ds["longitude"].attrs["units"] == "degrees_east"
     
-    # 4. Vertical consistency
+    # 4. Vertical consistency ~A.C
     hgt = ds["geopotential_height"].isel(member=0, time=0, latitude=1, longitude=1).values
-    # Check monotonicity of HGT (should increase with index as pressure decreases)
+    # Check monotonicity of HGT (should increase with index as pressure decreases) ~A.C
     assert np.all(np.diff(hgt) > 0)
     
 def test_rocketpy_exporter(dummy_ensemble_ds, tmp_path):
@@ -70,7 +72,7 @@ def test_rocketpy_exporter(dummy_ensemble_ds, tmp_path):
     
     assert out_file.exists()
     
-    # Reload and check
+    # Reload and check ~A.C
     ds_reloaded = xr.open_dataset(str(out_file))
     assert "time" in ds_reloaded.coords
     assert "pressure_level" in ds_reloaded.coords
@@ -86,7 +88,7 @@ def test_rocketpy_exporter_gefs_naming(dummy_ensemble_ds, tmp_path):
     
     ds_reloaded = xr.open_dataset(str(out_file))
     
-    # Check renamed dimensions/variables
+    # Check renamed dimensions/variables ~A.C
     assert "ens" in ds_reloaded.dims
     assert "lev" in ds_reloaded.dims
     assert "tmpprs" in ds_reloaded.variables

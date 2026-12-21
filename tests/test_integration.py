@@ -1,3 +1,5 @@
+# MAGI — Verifica a integração dos subsistemas.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import pytest
 import numpy as np
 import pandas as pd
@@ -17,41 +19,41 @@ def test_schema_creation():
     assert "density_kgm3" in df.columns
 
 def test_speed_dir_to_uv():
-    # Wind from 90 (East) -> going West
-    # U should be negative, V should be 0
+    # Wind from 90 (East) -> going West ~A.C
+    # U should be negative, V should be 0 ~A.C
     u, v = CasperPhysics.speed_dir_to_uv(10, 90)
     assert np.isclose(u, -10.0)
     assert np.isclose(v, 0.0)
     
-    # Wind from 180 (South) -> going North
-    # U should be 0, V should be positive
+    # Wind from 180 (South) -> going North ~A.C
+    # U should be 0, V should be positive ~A.C
     u, v = CasperPhysics.speed_dir_to_uv(10, 180)
     assert np.isclose(u, 0.0)
     assert np.isclose(v, 10.0)
 
 def test_uv_to_speed_dir():
-    # U = -10 (going West), V = 0
-    # Wind is FROM East (90)
+    # U = -10 (going West), V = 0 ~A.C
+    # Wind is FROM East (90) ~A.C
     spd, dir_from = CasperPhysics.uv_to_speed_dir(-10.0, 0.0)
     assert np.isclose(spd, 10.0)
     assert np.isclose(dir_from, 90.0)
 
 def test_density_calculation():
-    # Standard atmosphere at sea level roughly: 101325 Pa, 288.15 K, dry air (0% RH)
-    # Density should be ~1.225
+    # Standard atmosphere at sea level roughly: 101325 Pa, 288.15 K, dry air (0% RH) ~A.C
+    # Density should be ~1.225 ~A.C
     rho = CasperPhysics.calc_density(101325, 288.15, 0.0)
     assert np.isclose(rho, 1.225, atol=0.01)
 
 def test_melchior_integration():
     melchior = Melchior(elevation_msl=450)
     df_hist = melchior.fetch_historical_data()
-    # It might be empty if cache doesn't exist, but if it doesn't fail, we're good.
+    # It might be empty if cache doesn't exist, but if it doesn't fail, we're good. ~A.C
     MagiSchema.validate(df_hist)
 
 def test_balthasar_integration():
     balthasar = Balthasar(elevation_msl=450)
     df_curr, is_real = balthasar.fetch_operational_forecast()
-    # In fallback mock, df_curr is the dataframe
+    # In fallback mock, df_curr is the dataframe ~A.C
     if is_real:
         MagiSchema.validate(df_curr[0])
     else:

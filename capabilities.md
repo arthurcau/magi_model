@@ -1,3 +1,7 @@
+<!-- MAGI — Documenta capabilities. Arthur Cau, Lead do PRSIM, 2026. ~A.C -->
+
+> Documento histórico do protótipo Python. Para a organização atual, consulte o [mapa da arquitetura](docs/ARCHITECTURE.md).
+
 # MAGI Vertical Atmospheric Model
 *(Formerly known as Neblina) - Stage 2 Architecture*
 

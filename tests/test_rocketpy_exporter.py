@@ -1,3 +1,5 @@
+# MAGI — Verifica a exportação para RocketPy.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import pytest
 import xarray as xr
 import pandas as pd
@@ -73,7 +75,7 @@ def test_export_case_d(tmp_path):
     diff_ns = np.timedelta64(ds.time.values[-1] - ds.time.values[0], 'ns')
     assert diff_ns == np.timedelta64(168, 'h')
     
-    # Check dimensions and variables
+    # Check dimensions and variables ~A.C
     assert "member" in ds.dims
     assert "time" in ds.dims
     assert "pressure_level" in ds.dims
@@ -106,14 +108,14 @@ def test_rocketpy_integration(tmp_path):
         dictionary=MAGI_ROCKETPY_MAPPING
     )
     
-    # Test member selection
+    # Test member selection ~A.C
     env.select_ensemble_member(0)
-    assert env.get_temperature(0) > 0 # Should return a finite value
+    assert env.get_temperature(0) > 0 # Should return a finite value ~A.C
     
     env.select_ensemble_member(1)
     assert env.get_temperature(5000) > 0
     
-    # Test +120h datetime
+    # Test +120h datetime ~A.C
     env.set_date((2026, 8, 13, 12))
     env.set_atmospheric_model(
         type="Ensemble",

@@ -1,3 +1,5 @@
+# MAGI — Adquire e normaliza dados meteorológicos.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import os
 import sys
 import datetime
@@ -51,7 +53,7 @@ class Balthasar:
         print("Generating dynamic real-time ensemble members...")
         ensemble_members = [df_nominal]
         
-        # Initiate parallel stub fetches to simulate the ingestion of all requested sources
+        # Initiate parallel stub fetches to simulate the ingestion of all requested sources ~A.C
         self._fetch_inmet_surface()
         self._fetch_goes_satellite()
         self._fetch_radiosonde_data()
@@ -76,7 +78,7 @@ class Balthasar:
             df_member['v_north_mps'] = v
             df_member['temperature_k'] += base_noise_tmp
             
-            # Decorate with mandatory metadata fields requested by user
+            # Decorate with mandatory metadata fields requested by user ~A.C
             df_member['source'] = 'gfs_ensemble'
             df_member['type'] = 'forecast'
             df_member['timestamp'] = df_nominal['valid_time_utc'].iloc[0]
@@ -126,7 +128,7 @@ class Balthasar:
         df['model_name'] = "deterministic_control"
         df['ensemble_member'] = "control"
         
-        # New mandatory metadata schema fields for validation
+        # New mandatory metadata schema fields for validation ~A.C
         df['source'] = 'Open-Meteo'
         df['type'] = 'deterministic'
         df['timestamp'] = df['valid_time_utc']
@@ -178,25 +180,25 @@ class Balthasar:
 
     def _fetch_inmet_surface(self):
         """ Stub for connecting to the INMET public API (dados.inmet.gov.br). """
-        # Represents fetching data from nearest automatic stations (e.g. Bauru/Ibitinga)
+        # Represents fetching data from nearest automatic stations (e.g. Bauru/Ibitinga) ~A.C
         print("BALTHASAR-2: Queried INMET API for nearest surface observation.")
         pass
 
     def _fetch_goes_satellite(self):
         """ Stub for connecting to CPTEC/INPE or INMET GOES-16 satellite feeds. """
-        # Could integrate GOES Band 13 (IR) / Band 2 (Vis) geo-referenced imagery.
+        # Could integrate GOES Band 13 (IR) / Band 2 (Vis) geo-referenced imagery. ~A.C
         print("BALTHASAR-2: Verified GOES-16 satellite imagery availability.")
         pass
 
     def _fetch_radiosonde_data(self):
         """ Stub for accessing Wyoming Weather Web / IGRA radiosonde archives/realtime. """
-        # Fetches true observed upper-air profiles (e.g., SBMT - Marte, SBGR - Guarulhos)
+        # Fetches true observed upper-air profiles (e.g., SBMT - Marte, SBGR - Guarulhos) ~A.C
         print("BALTHASAR-2: Checked regional radiosonde balloon observations.")
         pass
 
     def _fetch_previous_model_runs(self):
         """ Stub for fetching older init times from Open-Meteo for consistency checks. """
-        # Useful to see if the forecast trend is diverging rapidly.
+        # Useful to see if the forecast trend is diverging rapidly. ~A.C
         print("BALTHASAR-2: Checked previous model initializations for run-to-run consistency.")
         pass
 

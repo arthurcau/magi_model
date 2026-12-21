@@ -1,3 +1,7 @@
+<!-- MAGI — Documenta contexto atual magi. Arthur Cau, Lead do PRSIM, 2026. ~A.C -->
+
+> Documento histórico do protótipo Python. Para a organização atual, consulte o [mapa da arquitetura](docs/ARCHITECTURE.md).
+
 # CONTEXTO ATUAL DO PROJETO MAGI (Vertical Atmospheric Model)
 Data de atualização do contexto: 2026-08-08
 

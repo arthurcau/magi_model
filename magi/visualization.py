@@ -1,3 +1,5 @@
+# MAGI — Visualiza ensembles e perfis atmosféricos.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import Normalize
@@ -34,10 +36,10 @@ def plot_ensemble_overview(
     """
     Generate a publication-quality overview of the MAGI atmospheric ensemble.
     """
-    # 1. Extract/Interpolate data for the launch site
+    # 1. Extract/Interpolate data for the launch site ~A.C
     ds_loc = _extract_launch_site_data(ensemble, latitude, longitude)
 
-    # 2. Derive wind speed if needed
+    # 2. Derive wind speed if needed ~A.C
     if variable == "wind_speed" and "wind_speed" not in ds_loc.data_vars:
         if "u_wind" in ds_loc.data_vars and "v_wind" in ds_loc.data_vars:
             ds_loc["wind_speed"] = np.sqrt(ds_loc["u_wind"]**2 + ds_loc["v_wind"]**2)
@@ -50,15 +52,15 @@ def plot_ensemble_overview(
 
     var_data = ds_loc[variable]
     
-    # 3. Handle Altitude Coordinate
-    # Assuming geopotential_height is in meters
+    # 3. Handle Altitude Coordinate ~A.C
+    # Assuming geopotential_height is in meters ~A.C
     if "geopotential_height" in ds_loc.data_vars:
-        # Create a mean altitude profile across time and members for Z-axis plotting
+        # Create a mean altitude profile across time and members for Z-axis plotting ~A.C
         alt_mean = ds_loc["geopotential_height"].mean(dim=["member", "time"]).values / 1000.0
     else:
         alt_mean = ds_loc["pressure_level"].values
 
-    # Convert altitude_max to km if needed
+    # Convert altitude_max to km if needed ~A.C
     alt_max_km = altitude_max / 1000.0 if altitude_max > 1000 else altitude_max
     alt_mask = alt_mean <= alt_max_km
     
@@ -70,7 +72,7 @@ def plot_ensemble_overview(
     else:
         z_data = var_data.copy(data=np.broadcast_to(alt_mean, var_data.shape))
 
-    # 4. Time handling
+    # 4. Time handling ~A.C
     times = pd.to_datetime(ds_loc["time"].values)
     if len(times) == 0:
         raise ValueError("No time dimension found in the dataset.")
@@ -86,7 +88,7 @@ def plot_ensemble_overview(
     
     selected_time_hr = time_hours[sel_idx]
 
-    # Minimal Mode
+    # Minimal Mode ~A.C
     if style == "profile":
         fig, ax = plt.subplots(figsize=(6, 8))
         _plot_panel_b(ax, var_data, z_data, sel_idx, variable)
@@ -99,9 +101,9 @@ def plot_ensemble_overview(
         fig.tight_layout()
         return fig
 
-    # 5. Report Mode Layout
+    # 5. Report Mode Layout ~A.C
     fig = plt.figure(figsize=(14, 10))
-    # Remove large suptitle to adhere to "no huge title consuming space"
+    # Remove large suptitle to adhere to "no huge title consuming space" ~A.C
     
     if show_cube:
         gs = gridspec.GridSpec(2, 2, height_ratios=[1.2, 1], width_ratios=[1.2, 1])
@@ -149,11 +151,11 @@ def _plot_panel_a(ax, var_data, z_data, time_hours, standalone=False):
         z_slice = z_data.isel(time=t_idx, member=m_indices).values
         v_slice = var_data.isel(time=t_idx, member=m_indices).values
         
-        z_mean_slice = np.nanmean(z_slice, axis=0) # shape: (pressure_levels,)
+        z_mean_slice = np.nanmean(z_slice, axis=0) # shape: (pressure_levels,) ~A.C
         
         Y, Z = np.meshgrid(members[m_indices], z_mean_slice)
         X = np.full_like(Y, t_val)
-        V = v_slice.T # shape: (len(z_mean_slice), len(m_indices))
+        V = v_slice.T # shape: (len(z_mean_slice), len(m_indices)) ~A.C
         
         ax.plot_surface(X, Y, Z, facecolors=cmap(norm(V)), alpha=0.4, rstride=1, cstride=1, shade=False, edgecolor='none')
             
@@ -177,7 +179,7 @@ def _plot_panel_a(ax, var_data, z_data, time_hours, standalone=False):
     ax.zaxis.set_tick_params(labelsize=tick_fs, pad=pad-8)
     
     ax.view_init(elev=20, azim=-60)
-    # Thin axes
+    # Thin axes ~A.C
     ax.xaxis.pane.fill = False
     ax.yaxis.pane.fill = False
     ax.zaxis.pane.fill = False
@@ -273,7 +275,7 @@ def _add_inset_hodograph(ax, ds_loc, sel_idx, alt_mask):
     else:
         ax_ins.plot(u_med, v_med, color="darkblue", linewidth=1.5, alpha=0.8)
         
-    ax_ins.plot(u_med[0], v_med[0], marker='o', color='red', markersize=4) # Surface marker
+    ax_ins.plot(u_med[0], v_med[0], marker='o', color='red', markersize=4) # Surface marker ~A.C
     
     limit = max(np.nanmax(np.abs(u_med)), np.nanmax(np.abs(v_med))) * 1.1
     if np.isnan(limit) or limit == 0:

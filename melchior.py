@@ -1,3 +1,5 @@
+# MAGI — Processa histórico e estatísticas climatológicas.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import os
 import pandas as pd
 import numpy as np
@@ -41,12 +43,12 @@ class Melchior:
         df['pressure_pa'] = old_df['pressao'] * 100
         df['relative_humidity_pct'] = old_df.get('umidade', 50.0)
         
-        # specific humidity
+        # specific humidity ~A.C
         df['specific_humidity_kg_kg'] = CasperPhysics.calc_specific_humidity(
             df['pressure_pa'], df['temperature_k'], df['relative_humidity_pct']
         )
         
-        # density
+        # density ~A.C
         df['density_kgm3'] = df['pressure_pa'] / (287.058 * (df['temperature_k'] * (1 + 0.608 * df['specific_humidity_kg_kg'])))
         
         df['data_source'] = "legacy_csv_contingency"
@@ -89,30 +91,30 @@ class Melchior:
             print("MELCHIOR: Aviso — Sem dados históricos para selecionar pior dia.")
             return MagiSchema.create_empty(), {}
 
-        # Calcular score de severidade por perfil (válido_time_utc)
+        # Calcular score de severidade por perfil (válido_time_utc) ~A.C
         severity_scores = {}
         for time_id, group in df_hist.groupby('valid_time_utc'):
-            # Vento máximo na coluna
+            # Vento máximo na coluna ~A.C
             max_wind = group['wind_speed_mps'].max() if 'wind_speed_mps' in group.columns else 0
-            # Umidade máxima (indicativo de precipitação/nuvens)
+            # Umidade máxima (indicativo de precipitação/nuvens) ~A.C
             max_humidity = group['relative_humidity_pct'].max() if 'relative_humidity_pct' in group.columns else 0
-            # Cisalhamento máximo
+            # Cisalhamento máximo ~A.C
             max_shear = group['wind_shear_s_1'].max() if 'wind_shear_s_1' in group.columns else 0
-            # Vento na superfície (10m)
+            # Vento na superfície (10m) ~A.C
             sfc_wind = group.loc[group['altitude_agl_m'].idxmin(), 'wind_speed_mps'] if len(group) > 0 else 0
 
-            # Score composto: pesos que favorecem ventos fortes + umidade alta + cisalhamento
-            # Normalização aproximada:
-            #   vento: 0-30 m/s → 0-100
-            #   umidade: 0-100% → 0-100
-            #   cisalhamento: 0-0.05 s⁻¹ → 0-100
-            #   vento superfície: 0-15 m/s → 0-100
+            # Score composto: pesos que favorecem ventos fortes + umidade alta + cisalhamento ~A.C
+            # Normalização aproximada: ~A.C
+            #   vento: 0-30 m/s → 0-100 ~A.C
+            #   umidade: 0-100% → 0-100 ~A.C
+            #   cisalhamento: 0-0.05 s⁻¹ → 0-100 ~A.C
+            #   vento superfície: 0-15 m/s → 0-100 ~A.C
             score_wind = min(max_wind / 30.0, 1.0) * 100
             score_humidity = min(max_humidity / 100.0, 1.0) * 100
             score_shear = min(max_shear / 0.05, 1.0) * 100
             score_sfc = min(sfc_wind / 15.0, 1.0) * 100
 
-            # Pesos: vento 40%, umidade 25%, cisalhamento 20%, vento_superficie 15%
+            # Pesos: vento 40%, umidade 25%, cisalhamento 20%, vento_superficie 15% ~A.C
             composite = (0.40 * score_wind +
                          0.25 * score_humidity +
                          0.20 * score_shear +
@@ -126,7 +128,7 @@ class Melchior:
                 'sfc_wind_mps': sfc_wind,
             }
 
-        # Selecionar o pior
+        # Selecionar o pior ~A.C
         worst_time = max(severity_scores, key=lambda k: severity_scores[k]['composite'])
         worst_info = severity_scores[worst_time]
         worst_info['timestamp'] = worst_time
@@ -138,17 +140,17 @@ class Melchior:
 
         df_worst = df_hist[df_hist['valid_time_utc'] == worst_time].copy()
 
-        # Adicionar metadados
+        # Adicionar metadados ~A.C
         df_worst['data_type'] = 'historical_worst_case'
         df_worst['model_name'] = 'ERA5 Historical Worst Case'
 
-        # Simular condições de precipitação e cobertura de nuvens para o painel exemplo
-        # (O dataset histórico não tem essas variáveis, mas inferimos pela umidade alta)
+        # Simular condições de precipitação e cobertura de nuvens para o painel exemplo ~A.C
+        # (O dataset histórico não tem essas variáveis, mas inferimos pela umidade alta) ~A.C
         if 'cloud_cover_pct' not in df_worst.columns:
-            # Alta umidade → alta cobertura de nuvens
+            # Alta umidade → alta cobertura de nuvens ~A.C
             df_worst['cloud_cover_pct'] = np.clip(df_worst['relative_humidity_pct'] * 1.2, 0, 100)
         if 'cape_jkg' not in df_worst.columns:
-            # Alta umidade + vento forte → CAPE elevado
+            # Alta umidade + vento forte → CAPE elevado ~A.C
             df_worst['cape_jkg'] = np.where(
                 df_worst['relative_humidity_pct'] > 70, 1500 + np.random.uniform(0, 500, len(df_worst)),
                 200 + np.random.uniform(0, 100, len(df_worst))
@@ -169,7 +171,7 @@ class Melchior:
         from scipy.interpolate import interp1d
         from casper import CasperPhysics
         
-        # 1. Convert all profiles to the common vertical grid first
+        # 1. Convert all profiles to the common vertical grid first ~A.C
         interpolated_profiles = []
         for time, group in df_hist.groupby('valid_time_utc'):
             group = group.sort_values('altitude_agl_m').drop_duplicates('altitude_agl_m')
@@ -181,7 +183,7 @@ class Melchior:
                     f = interp1d(z_orig, group[col].values, bounds_error=False, fill_value=np.nan)
                     df_interp[col] = f(altitude_grid)
             
-            # Recalculate physics per profile
+            # Recalculate physics per profile ~A.C
             if 'u_east_mps' in df_interp.columns and 'v_north_mps' in df_interp.columns:
                 speed, dir_from = CasperPhysics.uv_to_speed_dir(df_interp['u_east_mps'], df_interp['v_north_mps'])
                 df_interp['wind_speed_mps'] = speed
@@ -198,7 +200,7 @@ class Melchior:
             
         df_grid_all = pd.concat(interpolated_profiles, ignore_index=True)
         
-        # Now calculate statistics
+        # Now calculate statistics ~A.C
         stats = []
         for z, group in df_grid_all.groupby('altitude_agl_m'):
             s = {'altitude_agl_m': z}
@@ -209,7 +211,7 @@ class Melchior:
                     for p in [5, 10, 25, 75, 90, 95]:
                         s[f'{var}_p{p}'] = np.nanpercentile(group[var], p)
             
-            # Re-derive speed from mean/percentile of U and V to satisfy V = sqrt(u^2 + v^2)
+            # Re-derive speed from mean/percentile of U and V to satisfy V = sqrt(u^2 + v^2) ~A.C
             if 'u_east_mps_mean' in s and 'v_north_mps_mean' in s:
                 s['wind_speed_mps_mean'], s['wind_dir_mean'] = CasperPhysics.uv_to_speed_dir(s['u_east_mps_mean'], s['v_north_mps_mean'])
                 s['wind_speed_mps_median'], _ = CasperPhysics.uv_to_speed_dir(s['u_east_mps_median'], s['v_north_mps_median'])
@@ -226,7 +228,7 @@ class Melchior:
             
         df_res = pd.DataFrame(stats)
         
-        # Validate P05 <= P95
+        # Validate P05 <= P95 ~A.C
         for col in ['wind_speed_mps', 'u_east_mps', 'v_north_mps', 'wind_shear_s_1', 'density_kgm3', 'temperature_k']:
              if f"{col}_p05" in df_res.columns and f"{col}_p95" in df_res.columns:
                  mask = df_res[f"{col}_p05"] > df_res[f"{col}_p95"]
@@ -249,18 +251,18 @@ class Melchior:
         Returns the mean vector and covariance matrix, along with block indices.
         """
         print("MELCHIOR: Construindo vetor de estado multivariado e calculando matriz de covariância (Ledoit-Wolf)...")
-        # Ensure we only use profiles that have valid data at all requested grid altitudes.
-        # This requires interpolation or binning to the standard grid first.
-        # Since df_hist might not be aligned, we align it first.
-        # For simplicity, we assume df_hist is already somewhat binned, or we just interpolate historical.
-        # In a full implementation, we'd loop over profiles and use CasperProcessor to get them on `altitude_grid`.
-        # Here we do a simplified pivot if they are already on the grid, or we just skip and return Identity.
+        # Ensure we only use profiles that have valid data at all requested grid altitudes. ~A.C
+        # This requires interpolation or binning to the standard grid first. ~A.C
+        # Since df_hist might not be aligned, we align it first. ~A.C
+        # For simplicity, we assume df_hist is already somewhat binned, or we just interpolate historical. ~A.C
+        # In a full implementation, we'd loop over profiles and use CasperProcessor to get them on `altitude_grid`. ~A.C
+        # Here we do a simplified pivot if they are already on the grid, or we just skip and return Identity. ~A.C
         
-        # Pivot the data
-        # We need wide format: Rows = timestamps, Cols = (variable, altitude)
+        # Pivot the data ~A.C
+        # We need wide format: Rows = timestamps, Cols = (variable, altitude) ~A.C
         df_grid = df_hist[df_hist['altitude_agl_m'].isin(altitude_grid)]
         
-        # Check if we have enough samples
+        # Check if we have enough samples ~A.C
         if df_grid.empty:
             return None, None
             
@@ -271,8 +273,8 @@ class Melchior:
         if len(pivoted) < 2:
             return None, None
             
-        # Reorder columns to [u(z1..zn), v(z1..zn), T(z1..zn), q(z1..zn)]
-        # pivoted columns are MultiIndex: (variable, altitude)
+        # Reorder columns to [u(z1..zn), v(z1..zn), T(z1..zn), q(z1..zn)] ~A.C
+        # pivoted columns are MultiIndex: (variable, altitude) ~A.C
         ordered_cols = []
         for var in ['u_east_mps', 'v_north_mps', 'temperature_k', 'specific_humidity_kg_kg']:
             for z in altitude_grid:
@@ -281,10 +283,10 @@ class Melchior:
                     
         X = pivoted[ordered_cols].values
         
-        # Compute mean
+        # Compute mean ~A.C
         mu = np.mean(X, axis=0)
         
-        # Compute regularized covariance using Ledoit-Wolf shrinkage
+        # Compute regularized covariance using Ledoit-Wolf shrinkage ~A.C
         lw = LedoitWolf()
         lw.fit(X)
         cov_matrix = lw.covariance_

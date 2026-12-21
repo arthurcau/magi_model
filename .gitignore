@@ -1,0 +1,9 @@
+.idea/
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+build/
+native/build/
+dados_cache/

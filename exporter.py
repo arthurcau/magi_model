@@ -1,3 +1,5 @@
+# MAGI — Exporta resultados atmosféricos em NetCDF.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import xarray as xr
 import pandas as pd
 import numpy as np
@@ -14,26 +16,26 @@ class NetCDFExporter:
         z_grid = df_nominal['altitude_agl_m'].values
         valid_time = pd.to_datetime([df_nominal['valid_time_utc'].iloc[0]]).tz_localize(None)
         
-        # Dimensions
+        # Dimensions ~A.C
         n_alt = len(z_grid)
         n_members = 1 + len(df_ensembles)
         
-        # Prepare arrays for main variables
+        # Prepare arrays for main variables ~A.C
         vars_to_export = [
             'u_east_mps', 'v_north_mps', 'w_up_mps', 'wind_speed_mps', 'wind_direction_from_deg',
             'temperature_k', 'pressure_pa', 'relative_humidity_pct', 'specific_humidity_kg_kg',
             'density_kgm3', 'wind_shear_s_1'
         ]
         
-        # We will build numpy arrays of shape (1, n_members, 1, n_alt)
-        # dims: (valid_time, ensemble_member, surface_scenario, altitude_agl_m)
+        # We will build numpy arrays of shape (1, n_members, 1, n_alt) ~A.C
+        # dims: (valid_time, ensemble_member, surface_scenario, altitude_agl_m) ~A.C
         
         data_arrays = {var: np.full((1, n_members, 1, n_alt), np.nan) for var in vars_to_export}
         member_roles = []
         member_sources = []
         model_names = []
         
-        # Fill Nominal (Member 0)
+        # Fill Nominal (Member 0) ~A.C
         for var in vars_to_export:
             if var in df_nominal.columns:
                 data_arrays[var][0, 0, 0, :] = df_nominal[var].values
@@ -41,7 +43,7 @@ class NetCDFExporter:
         member_sources.append(df_nominal['ensemble_source'].iloc[0] if 'ensemble_source' in df_nominal.columns else 'unknown')
         model_names.append(df_nominal['model_name'].iloc[0] if 'model_name' in df_nominal.columns else 'unknown')
                 
-        # Fill Ensembles (Member 1..N)
+        # Fill Ensembles (Member 1..N) ~A.C
         for i, df_ens in enumerate(df_ensembles):
             idx = i + 1
             for var in vars_to_export:
@@ -52,7 +54,7 @@ class NetCDFExporter:
             member_sources.append(df_ens['ensemble_source'].iloc[0] if 'ensemble_source' in df_ens.columns else 'unknown')
             model_names.append(df_ens['model_name'].iloc[0] if 'model_name' in df_ens.columns else 'unknown')
             
-        # Create coordinates
+        # Create coordinates ~A.C
         coords = {
             'valid_time': valid_time,
             'ensemble_member': np.arange(n_members),
@@ -63,12 +65,12 @@ class NetCDFExporter:
             'model_name': ('ensemble_member', model_names)
         }
         
-        # Create main Dataset
+        # Create main Dataset ~A.C
         ds_vars = {}
         for var in vars_to_export:
             ds_vars[var] = (('valid_time', 'ensemble_member', 'surface_scenario', 'altitude_agl_m'), data_arrays[var])
             
-        # Add Climatology variables if available
+        # Add Climatology variables if available ~A.C
         if df_stats is not None and not df_stats.empty:
             coords['climatology_statistic'] = ['mean', 'median', 'p10', 'p25', 'p75', 'p90']
             clim_z = df_stats['altitude_agl_m'].values
@@ -77,7 +79,7 @@ class NetCDFExporter:
                 for j, stat in enumerate(coords['climatology_statistic']):
                     col = f"{var}_{stat}"
                     if col in df_stats.columns:
-                        # Interpolate to z_grid to match altitude_agl_m dimension
+                        # Interpolate to z_grid to match altitude_agl_m dimension ~A.C
                         clim_data[j, :] = np.interp(z_grid, clim_z, df_stats[col].values, left=np.nan, right=np.nan)
                 ds_vars[f"climatology_{var}"] = (('climatology_statistic', 'altitude_agl_m'), clim_data)
                 

@@ -1,3 +1,5 @@
+# MAGI — Gerencia estados operacionais e validade do cache.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import datetime
 import os
 import json
@@ -42,7 +44,7 @@ class StateManager:
             
         state_reason = []
         
-        # Determine base state
+        # Determine base state ~A.C
         if is_online and fetch_success:
             if variables_complete and is_real_ensemble:
                 state = MagiState.CURRENT_FORECAST
@@ -63,9 +65,9 @@ class StateManager:
                 state = MagiState.CLIMATOLOGY_ONLY
                 state_reason.append(f"Cache age {cache_age_hours:.1f}h exceeds limit {self.CACHE_DEGRADED_LIMIT_HOURS}h.")
                 
-        # Register new state
+        # Register new state ~A.C
         if state in [MagiState.CURRENT_FORECAST, MagiState.DEGRADED_DATA]:
-            # Update cache timestamp if fresh
+            # Update cache timestamp if fresh ~A.C
             meta["last_successful_update_utc"] = now_utc.isoformat()
             self.write_metadata(meta)
             cache_age_hours = 0.0

@@ -1,8 +1,10 @@
+# MAGI — Calcula perturbações por decomposição da covariância.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
 import numpy as np
 
 def compute_covariance(df_nominal, altitude_grid):
     """Placeholder for robust covariance computation."""
-    # This would typically interface with MELCHIOR
+    # This would typically interface with MELCHIOR ~A.C
     pass
 
 def apply_eof_perturbation(nominal_profile, cov_matrix, rng, nz, num_members):
