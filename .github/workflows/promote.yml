@@ -60,9 +60,7 @@ jobs:
             --branch promote/to-main \
             --push
 
-      - name: Verify filtered tree builds and passes tests cleanly
-        env:
-          MPLBACKEND: Agg
+      - name: Verify filtered tree builds cleanly without experimental files
         run: |
           if ! git rev-parse --verify promote/to-main >/dev/null 2>&1; then
             echo "Nada para promover."
@@ -70,11 +68,10 @@ jobs:
           fi
           git worktree add /tmp/magi-main-check promote/to-main
           cd /tmp/magi-main-check
-          python -m pip install --no-deps .
-          python -m pytest
           cmake -S Magi_source/native -B build/native -DCMAKE_BUILD_TYPE=Release
           cmake --build build/native --parallel 2
-          ctest --test-dir build/native --output-on-failure
+          cmake --install build/native --prefix "$PWD/build/stage"
+          (cd /tmp && /tmp/magi-main-check/build/stage/bin/magi-cli --help)
           python -m build
           python tools/check_wheel.py
 

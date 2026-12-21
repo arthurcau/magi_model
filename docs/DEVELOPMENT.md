@@ -3,20 +3,20 @@
 
 O repositório utiliza duas branches principais com papéis bem definidos:
 
-- **`experimental`**: desenvolvimento contínuo, features experimentais, protótipos (`experiments/`), utilitários de diagnóstico (`debug/`), testes experimentais (`tests/experimental/`) e documentos históricos (`docs/archive/`).
-- **`main` (deployed)**: versão limpa, testada e validada. Recebe apenas os arquivos de produção e testes de regressão/nativos, filtrados a partir de `.deployignore`.
+- **`experimental`**: desenvolvimento contínuo, features experimentais, suítes de testes (`tests/`), protótipos (`experiments/`), utilitários de diagnóstico (`debug/`), dados de validação e documentos históricos (`docs/archive/`).
+- **`main` (deployed)**: versão limpa, já testada e validada na `experimental`. Contém apenas os arquivos de produção, documentação e automação de build/Release, filtrados a partir de `.deployignore` (sem `tests/`, `experiments/`, `debug/` ou rascunhos).
 
 | Diretório / Arquivo | Onde existe | Entra no deploy (`main` / Release)? |
 |---|---|---|
-| `Magi_source/` | `main` e `experimental` | Sim (Python no wheel; C++17 compilado em Release) |
+| `Magi_source/` (exceto `native/validation/`) | `main` e `experimental` | Sim (Python no wheel; C++17 compilado em Release) |
 | `magi/` | `main` e `experimental` | Sim |
-| `tests/legacy/`, `tests/native/` | `main` e `experimental` | Sim (validam a `main`, fora do `.whl`) |
 | `tools/check_wheel.py` | `main` e `experimental` | Sim (ferramenta de CI, fora do `.whl`) |
 | `docs/` (exceto `docs/archive/`) | `main` e `experimental` | Sim |
+| `tests/` (`legacy/`, `native/`, `experimental/`) | Apenas `experimental` | Não (validam antes da promoção) |
 | `experiments/` | Apenas `experimental` | Não |
 | `debug/` | Apenas `experimental` | Não |
-| `tests/experimental/` | Apenas `experimental` | Não |
 | `docs/archive/` | Apenas `experimental` | Não |
+| `Magi_source/native/validation/` | Apenas `experimental` | Não |
 | `build/`, `dist/` | Ignorados pelo Git | Apenas os artefatos publicados na Release |
 
 ## Rotina local (na branch `experimental`)
@@ -72,4 +72,4 @@ python3 tools/promote_to_main.py --mode pr --push
 python3 tools/promote_to_main.py --mode main --tag v0.3.0 --push
 ```
 
-> Nunca faça `git merge experimental` diretamente na `main`, pois isso traria `experiments/`, `debug/` e `tests/experimental/` para a branch de deploy. Sempre use o workflow **Promote Experimental to Main** ou `tools/promote_to_main.py`.
+> Nunca faça `git merge experimental` diretamente na `main`, pois isso traria `tests/`, `experiments/` e `debug/` para a branch de deploy. Sempre use o workflow **Promote Experimental to Main** ou `tools/promote_to_main.py`.

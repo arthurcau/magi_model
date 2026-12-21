@@ -22,7 +22,8 @@ jobs:
           python-version: '3.11'
       - name: Install Python dependencies
         run: python -m pip install '.[legacy,test]' build
-      - name: Run Python test suite
+      - name: Run Python test suite (when tests/ is present)
+        if: hashFiles('tests/**') != ''
         env:
           MPLBACKEND: Agg
         run: python -m pytest
@@ -58,7 +59,9 @@ jobs:
         run: |
           cmake -S Magi_source/native -B build/native -DCMAKE_BUILD_TYPE=Release
           cmake --build build/native --parallel 2
-          ctest --test-dir build/native --output-on-failure
+          if [ -d tests/native ]; then
+            ctest --test-dir build/native --output-on-failure
+          fi
       - name: Stage and smoke-test native distribution
         run: |
           cmake --install build/native --prefix "$PWD/build/stage"

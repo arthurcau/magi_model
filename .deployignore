@@ -2,8 +2,9 @@
 # Arthur Cau, Lead do PRSIM, 2026. ~A.C
 experiments/
 debug/
-tests/experimental/
+tests/
 docs/archive/
+Magi_source/native/validation/
 .deployignore
 tools/promote_to_main.py
 .github/workflows/promote.yml
