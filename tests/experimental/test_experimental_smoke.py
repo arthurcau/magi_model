@@ -66,6 +66,7 @@ def test_promote_filter_rules():
     assert promote.is_ignored(".deployignore", patterns)
     assert promote.is_ignored("tools/promote_to_main.py", patterns)
     assert promote.is_ignored(".github/workflows/promote.yml", patterns)
+    assert promote.is_ignored("EXPERIMENTAL_GUIDE.md", patterns)
     assert not promote.is_ignored("magi/__init__.py", patterns)
     assert not promote.is_ignored("Magi_source/native/CMakeLists.txt", patterns)
     assert not promote.is_ignored(".github/workflows/release.yml", patterns)

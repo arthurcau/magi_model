@@ -8,3 +8,4 @@ Magi_source/native/validation/
 .deployignore
 tools/promote_to_main.py
 .github/workflows/promote.yml
+EXPERIMENTAL_GUIDE.md

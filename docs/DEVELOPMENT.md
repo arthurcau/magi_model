@@ -50,9 +50,10 @@ python3 debug/native_profile_check.py --library /tmp/libmagi.dylib
 ### Opção 1: Pelo GitHub Actions (recomendado)
 
 1. Garanta que os checks de `.github/workflows/validate.yml` passaram na branch `experimental`.
-2. No GitHub, acesse **Actions → Promote Experimental to Main → Run workflow** (escolhendo a branch `experimental`).
-3. O workflow executa toda a suíte na `experimental`, filtra os arquivos listados em `.deployignore`, valida novamente o código já filtrado e abre um Pull Request (`promote/to-main` → `main`).
-4. Ao aprovar e fazer merge do PR na `main`, o workflow `.github/workflows/release.yml` executa os testes no Linux e no macOS e publica automaticamente a **GitHub Release** com:
+2. *(Configuração única no repositório)*: em **Settings → Actions → General → Workflow permissions**, habilite **Allow GitHub Actions to create and approve pull requests**.
+3. No GitHub, acesse **Actions → Promote Experimental to Main → Run workflow** (escolhendo a branch `experimental`).
+4. O workflow executa toda a suíte na `experimental`, filtra os arquivos listados em `.deployignore`, valida o build já filtrado e abre um Pull Request (`promote/to-main` → `main`).
+5. Ao aprovar e fazer merge do PR na `main`, o workflow `.github/workflows/release.yml` valida o build no Linux e no macOS e publica automaticamente a **GitHub Release** com:
    - Wheel Python (`.whl`) e sdist (`.tar.gz`)
    - Pacotes nativos C++17 (`magi-native-linux-x86_64.tar.gz` e `magi-native-macos.tar.gz`)
    - Arquivo `SHA256SUMS.txt`
@@ -67,9 +68,15 @@ python3 tools/promote_to_main.py --dry-run
 
 # Gerar branch limpa `promote/to-main` e enviar para abrir PR no GitHub:
 python3 tools/promote_to_main.py --mode pr --push
+gh pr create --base main --head promote/to-main --fill
 
-# Ou atualizar a branch main localmente e disparar release com tag:
-python3 tools/promote_to_main.py --mode main --tag v0.3.0 --push
+# Ou atualizar a branch main diretamente (o workflow Release MAGI publica a Release automaticamente):
+python3 tools/promote_to_main.py --mode main --push
+
+# Opcionalmente, criando uma tag explícita de versão:
+python3 tools/promote_to_main.py --mode main --tag v0.3.1 --push
 ```
 
+> Ao incrementar uma versão para release, atualize também `version` em `pyproject.toml`, `project(magi VERSION ...)` em `Magi_source/native/CMakeLists.txt` e a checagem `magi_version()` em `Magi_source/native/python/magi.py`.
+>
 > Nunca faça `git merge experimental` diretamente na `main`, pois isso traria `tests/`, `experiments/` e `debug/` para a branch de deploy. Sempre use o workflow **Promote Experimental to Main** ou `tools/promote_to_main.py`.
