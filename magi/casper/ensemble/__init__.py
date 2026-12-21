@@ -1,3 +1,5 @@
-# MAGI — Inicializa o pacote magi/casper/ensemble.
+# MAGI — Expõe a interface pública; implementação em Magi_source.extensions.casper.ensemble.
 # Arthur Cau, Lead do PRSIM, 2026. ~A.C
-from .generator import EnsembleGenerator
+from Magi_source.extensions.casper.ensemble import EnsembleGenerator
+
+__all__ = ['EnsembleGenerator']

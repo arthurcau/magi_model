@@ -1,0 +1,8 @@
+# MAGI — Inclui fontes necessários para recompilar a distribuição nativa.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
+include Magi_source/native/CMakeLists.txt
+recursive-include Magi_source/native/src *.cpp *.hpp
+recursive-include Magi_source/native/include *.h *.hpp
+recursive-include Magi_source/native/cmake *.in
+recursive-include docs *.md
+include tools/check_wheel.py

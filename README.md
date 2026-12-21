@@ -1,28 +1,31 @@
-<!-- MAGI — Documenta README. Arthur Cau, Lead do PRSIM, 2026. ~A.C -->
-
+<!-- MAGI — Apresenta o projeto e seus pontos de entrada. Arthur Cau, Lead do PRSIM, 2026. ~A.C -->
 # MAGI
 
-Modelo atmosférico vertical organizado em BALTHASAR (aquisição), MELCHIOR
-(climatologia e estatística) e CASPER (síntese e física).
+Modelo atmosférico vertical com BALTHASAR (aquisição), MELCHIOR (climatologia e
+estatística) e CASPER (síntese e física).
 
-## Comece aqui
+## Branches do repositório
 
-- [Mapa da arquitetura e guia de manutenção](docs/ARCHITECTURE.md): implementações, responsabilidades, dependências e testes.
-- [Implementação nativa](native/README.md): compilação C++17, API C e integração Python.
-- [Pipeline nativo](native/docs/PIPELINE.md): comandos e exemplos.
-- [Conformidade e limitações](native/docs/CONFORMANCE.md): estado da implementação parcial.
+- **`main` (deployed)**: versão estável, já testada e validada. Contém exclusivamente o código de deploy (`Magi_source/`, `magi/`), documentação técnica e workflows de build/Release — sem diretórios de teste, debug ou experimentos.
+- **`experimental`**: branch de desenvolvimento e testes. Contém tudo da `main` mais `tests/`, `experiments/`, `debug/`, `docs/archive/`, dados de validação e ferramentas de promoção para deploy.
 
-## Organização do repositório
+## Estrutura principal
 
-| Local | Papel |
-|---|---|
-| `native/` | Implementação C++17 com API C, binding ctypes e pipeline Python |
-| `MAGI_App.py`, `MAGI_App.ipynb` e módulos Python da raiz | Protótipo legado e sua orquestração |
-| `magi/` | Extensões Python de ensembles, exportação RocketPy e visualização |
-| `tests/` | Testes do código Python da raiz e de suas extensões |
-| `native/tests/` | Testes do núcleo, ABI, binding e pipeline nativo |
-| `figures/` | Artefatos gráficos gerados |
-| `capabilities.md`, `contexto_atual_magi.md` | Documentação histórica do protótipo |
+- **`Magi_source/`**: motor completo, com implementações Python e núcleo C++17.
+- **`magi/`**: API pública Python que encaminha chamadas ao motor.
+- **`tests/`, `experiments/` e `debug/`** *(apenas em `experimental`)*: suítes automatizadas (`legacy/`, `native/`, `experimental/`), protótipos e scripts de diagnóstico.
 
-O protótipo não chama automaticamente a biblioteca nativa. As duas implementações
-têm contratos e testes próprios; resultados equivalentes não devem ser presumidos.
+Comece pelo [guia de arquitetura e instalação](docs/ARCHITECTURE.md) e veja
+[desenvolvimento, promoção e deploy](docs/DEVELOPMENT.md). Consulte também o
+[núcleo nativo](Magi_source/native/README.md) e seus
+[exemplos de CLI](Magi_source/native/docs/PIPELINE.md).
+
+```python
+from magi import Magi
+model = Magi('/caminho/para/libmagi.dylib')
+```
+
+O protótipo e o núcleo nativo têm contratos distintos. A separação entre API e motor
+permite evoluir implementações preservando os contratos usados pelas aplicações.
+A implementação nativa permanece parcial; veja a
+[conformidade](Magi_source/native/docs/CONFORMANCE.md).

@@ -1,0 +1,32 @@
+# MAGI — Configura a instalação da API Python e do motor.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "magi-model"
+version = "0.3.0"
+description = "API Python e motor de modelagem atmosférica MAGI"
+requires-python = ">=3.9"
+authors = [{name = "Arthur Cau"}]
+
+[project.optional-dependencies]
+legacy = ["numpy", "pandas", "scipy", "matplotlib", "scikit-learn", "requests", "xarray", "Pillow", "netCDF4", "ipython"]
+test = ["pytest"]
+notebook = ["nbformat"]
+
+[project.scripts]
+magi = "magi.cli:run"
+
+[tool.setuptools.packages.find]
+include = ["magi*", "Magi_source*"]
+exclude = ["*.tests*"]
+namespaces = false
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["tests/native", "build", "dist", ".git"]

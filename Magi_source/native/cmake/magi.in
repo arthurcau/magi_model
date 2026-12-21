@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+# MAGI — Inicializa a CLI instalada e configura seus imports.
+# Arthur Cau, Lead do PRSIM, 2026. ~A.C
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / '@CMAKE_INSTALL_DATADIR@' / 'magi' / 'python'))
+from magi.cli import main
+from magi import MagiError
+try:
+    sys.exit(main())
+except (ValueError, KeyError, OSError, MagiError) as error:
+    print('MAGI: '+str(error), file=sys.stderr)
+    sys.exit(2)
